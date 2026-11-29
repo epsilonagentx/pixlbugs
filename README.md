@@ -130,7 +130,7 @@ npm test      # runs node --test; nothing to install
 
 ## Run it in Docker
 
-`compose.yaml` runs the published image, `epsilonagentx/pixlbugs:1.0.0`,
+`compose.yaml` runs the published image, `epsilonagentx/pixlbugs:1.0.1`,
 from Docker Hub. If the repository is private, run `docker login` first.
 
 ```sh
@@ -187,7 +187,7 @@ the server down straight away instead of after Docker's 10-second timeout.
 ## Publish to Docker Hub
 
 The image is published for both `amd64` (most PCs and servers) and `arm64`
-(Apple Silicon Macs, Raspberry Pi, ARM servers). Replace `1.0.0` with the
+(Apple Silicon Macs, Raspberry Pi, ARM servers). Replace `1.0.1` with the
 version in `package.json`, and `<user>` with your Docker Hub username. For a
 new version, also change the `image` line in `compose.yaml`.
 
@@ -198,13 +198,13 @@ git and Docker):
 for arch in amd64 arm64; do
   mkdir -p docker-build/$arch
   docker buildx build --platform linux/$arch \
-    -t pixlbugs:1.0.0-$arch \
-    --output type=docker,dest=docker-build/$arch/pixlbugs-1.0.0-$arch.tar .
+    -t pixlbugs:1.0.1-$arch \
+    --output type=docker,dest=docker-build/$arch/pixlbugs-1.0.1-$arch.tar .
 done
 ```
 
-This gives `docker-build/amd64/pixlbugs-1.0.0-amd64.tar` and
-`docker-build/arm64/pixlbugs-1.0.0-arm64.tar`. Building the `arm64` image
+This gives `docker-build/amd64/pixlbugs-1.0.1-amd64.tar` and
+`docker-build/arm64/pixlbugs-1.0.1-arm64.tar`. Building the `arm64` image
 on an `amd64` machine needs QEMU emulation: Docker Desktop includes it, and on
 Linux `docker run --privileged --rm tonistiigi/binfmt --install arm64` adds it.
 
@@ -213,33 +213,33 @@ to run, and `--pull never` makes Compose use the local image. Open
 `http://localhost:8000` while each one runs:
 
 ```sh
-IMAGE=pixlbugs:1.0.0-amd64 docker compose up -d --pull never
+IMAGE=pixlbugs:1.0.1-amd64 docker compose up -d --pull never
 docker compose exec pixlbugs node -p process.arch    # x64
 docker compose down
 
 # the ARM image, under emulation on an amd64 machine:
-IMAGE=pixlbugs:1.0.0-arm64 DOCKER_DEFAULT_PLATFORM=linux/arm64 docker compose up -d --pull never
+IMAGE=pixlbugs:1.0.1-arm64 DOCKER_DEFAULT_PLATFORM=linux/arm64 docker compose up -d --pull never
 docker compose exec pixlbugs node -p process.arch    # arm64
 docker compose down
 ```
 
 If the images aren't loaded on this machine yet, run
-`docker load -i docker-build/<arch>/pixlbugs-1.0.0-<arch>.tar` first.
+`docker load -i docker-build/<arch>/pixlbugs-1.0.1-<arch>.tar` first.
 
 **3. Upload them.** Docker Hub doesn't take `.tar` files directly: load each
 file into Docker, tag it with your username, and push it. Then join the two
-into one `1.0.0` tag and one `latest` tag that cover both processors:
+into one `1.0.1` tag and one `latest` tag that cover both processors:
 
 ```sh
 docker login
 for arch in amd64 arm64; do
-  docker load -i docker-build/$arch/pixlbugs-1.0.0-$arch.tar
-  docker tag pixlbugs:1.0.0-$arch <user>/pixlbugs:1.0.0-$arch
-  docker push <user>/pixlbugs:1.0.0-$arch
+  docker load -i docker-build/$arch/pixlbugs-1.0.1-$arch.tar
+  docker tag pixlbugs:1.0.1-$arch <user>/pixlbugs:1.0.1-$arch
+  docker push <user>/pixlbugs:1.0.1-$arch
 done
 docker buildx imagetools create \
-  -t <user>/pixlbugs:1.0.0 -t <user>/pixlbugs:latest \
-  <user>/pixlbugs:1.0.0-amd64 <user>/pixlbugs:1.0.0-arm64
+  -t <user>/pixlbugs:1.0.1 -t <user>/pixlbugs:latest \
+  <user>/pixlbugs:1.0.1-amd64 <user>/pixlbugs:1.0.1-arm64
 ```
 
 `docker buildx imagetools inspect <user>/pixlbugs:latest` should list
