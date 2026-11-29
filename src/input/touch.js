@@ -5,36 +5,13 @@
  */
 
 import {SoundEffects} from '../audio/sound_effects.js';
-import {Game, Phase} from '../game/game.js';
+import {Game} from '../game/game.js';
 
 import {runCommand} from './controls.js';
 import {Keyboard} from './keyboard.js';
 
 /** Class a button has while a finger is on it, for the pressed look. */
 const HELD_CLASS = 'held';
-
-/**
- * Does what a tap on the screen means in the game's current phase: starts a
- * game from the title screen, resumes a paused game, and leaves the game over
- * screen. A tap during play does nothing, so a stray touch can't pause.
- * @param {!Game} game
- */
-export function tapScreen(game) {
-  switch (game.phase) {
-    case Phase.TITLE:
-      game.start();
-      break;
-    case Phase.PAUSED:
-      game.togglePause();
-      break;
-    case Phase.GAME_OVER:
-      game.showTitle();
-      break;
-    default:
-      // Nothing to do while playing or between waves.
-      break;
-  }
-}
 
 /**
  * Starts listening for touches.
@@ -51,7 +28,7 @@ export function attachTouchControls(canvas, buttons, game, keyboard, sounds) {
   // goes down, so a screen tap unlocks the sound on pointerup.
   canvas.addEventListener('pointerup', () => {
     sounds.unlock();
-    tapScreen(game);
+    game.primaryAction();
   });
 
   for (const button of buttons) {

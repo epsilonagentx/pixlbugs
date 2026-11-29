@@ -153,6 +153,30 @@ export class Game {
   }
 
   /**
+   * Does what Enter and a tap on the screen do: starts a game from the title
+   * screen, resumes a paused one, or goes back to the title screen from game
+   * over. Does nothing during play or between waves.
+   */
+  primaryAction() {
+    if (this.phase === Phase.TITLE) {
+      this.start();
+    } else if (this.phase === Phase.PAUSED) {
+      this.togglePause();
+    } else if (this.phase === Phase.GAME_OVER) {
+      this.showTitle();
+    }
+  }
+
+  /**
+   * Does what the fire key does: starts a game from the title screen. Does
+   * nothing in other phases, so a fire press on game over does not skip to
+   * the title screen.
+   */
+  pressFire() {
+    if (this.phase === Phase.TITLE) this.start();
+  }
+
+  /**
    * Advances the game by one frame.
    * @param {number} dt Seconds since the last frame.
    * @param {!Keyboard} keyboard Keys held for steering and firing.
