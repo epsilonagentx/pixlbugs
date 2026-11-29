@@ -1,8 +1,10 @@
 # The game's own server, `node server.js`, like `npm start`. The game is plain
 # JavaScript modules with no build step, so there's a single stage.
 FROM node:24-alpine
-# Trim the base image to what the server needs, which removes all of its
-# known vulnerabilities:
+# Trim the base image to what the server needs, which leaves no OS or npm
+# packages with known vulnerabilities in a scan. Node's own bundled libraries
+# (OpenSSL and others) aren't in the scan, and change only with a new Node
+# release: rebuild the image after each one.
 # - apk upgrade: install the fixes Alpine has released.
 # - rm: remove npm, Yarn and Corepack, which the server doesn't use, and the
 #   base image's entrypoint script, which needs the shell removed below.
@@ -21,8 +23,9 @@ RUN apk upgrade --no-cache \
  && apk add --no-network alpine-baselayout-data \
  && apk del apk-tools ssl_client alpine-baselayout busybox busybox-binsh
 WORKDIR /app
-# package.json makes Node treat server.js as an ES module.
-COPY package.json server.js index.html ./
+# package.json makes Node treat server.js as an ES module. LICENSE travels
+# with the game, since the GPL asks for its text to come with every copy.
+COPY package.json server.js index.html LICENSE ./
 COPY src ./src
 # Standard OCI labels: what the image is and who made it, for
 # `docker inspect` and for tools that read them. Here, after the RUN step, a
@@ -30,6 +33,7 @@ COPY src ./src
 LABEL org.opencontainers.image.title="Pixlbugs" \
       org.opencontainers.image.description="A retro shoot-'em-up built with vanilla JavaScript and the Canvas API." \
       org.opencontainers.image.authors="epsilonagentx" \
+      org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.url="https://hub.docker.com/r/epsilonagentx/pixlbugs" \
       org.opencontainers.image.base.name="docker.io/library/node:24-alpine"
 ENV HOST=0.0.0.0 PORT=8000

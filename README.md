@@ -54,6 +54,7 @@ pixlbugs/
 ├── server.js               The game's own static file server (`npm start`)
 ├── Dockerfile              Image that runs server.js
 ├── compose.yaml            Runs the image from Docker Hub
+├── LICENSE                 GNU General Public License, version 3
 ├── src/
 │   ├── main.js             Entry point: wires everything up, runs the frame loop
 │   ├── config.js           Playfield size and layout shared by logic and drawing
@@ -144,13 +145,15 @@ IMAGE=pixlbugs docker compose up -d --pull never
 
 The image runs `server.js` with Node 24 as a non-root user; there's nothing to
 compile. It installs Alpine's latest fixes and removes what the server doesn't
-use: npm, Yarn, Corepack, `apk`, the system OpenSSL and BusyBox, which clears
-all of the base image's known vulnerabilities. Without BusyBox there's no shell
-or basic commands in the container, so `docker compose exec pixlbugs sh`
-fails; run Node instead, e.g. `docker compose exec pixlbugs node -p
-process.arch`. Inside the container the server listens on `0.0.0.0` (via
-`HOST`) so the published port can reach it; outside Docker it still listens on
-`127.0.0.1` only.
+use: npm, Yarn, Corepack, `apk`, the system OpenSSL and BusyBox. A vulnerability
+scan finds no known vulnerabilities in the OS or npm packages that remain.
+Node's own bundled libraries, such as OpenSSL, aren't covered by that scan;
+they change only with a new Node release, so rebuild the image after each one.
+Without BusyBox there's no shell or basic commands in the container, so
+`docker compose exec pixlbugs sh` fails; run Node instead, e.g. `docker compose
+exec pixlbugs node -p process.arch`. Inside the container the server listens on
+`0.0.0.0` (via `HOST`) so the published port can reach it; outside Docker it
+still listens on `127.0.0.1` only.
 
 Without Compose:
 
@@ -243,6 +246,17 @@ docker run --pull always --rm --init -p 8000:8000 <user>/pixlbugs
 # the ARM image, under emulation on an amd64 machine:
 docker run --pull always --rm --init --platform linux/arm64 -p 8000:8000 <user>/pixlbugs
 ```
+
+## License
+
+Pixlbugs is free software under the GNU General Public License, version 3
+only (see `LICENSE`). Anyone may use, change and share it on those terms.
+
+All the art and sound are original and made in code. The sprites are text maps
+in `src/pixel_art.js`, the font is in `src/render/font.js`, and `src/audio/`
+synthesizes every sound while the game runs. The game has no image, audio or
+font files. Its only dependency is Vite (MIT), which is used for development
+and isn't part of what players run.
 
 ## Known simplifications
 

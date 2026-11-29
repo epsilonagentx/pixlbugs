@@ -6,15 +6,18 @@
 
 import {PIXEL_SCALE} from './config.js';
 
-/** The player's turret: twin barrels over a split base. */
+/**
+ * The player's ship, a legged walker with twin barrels. The barrels sit about
+ * where the bullets leave the ship.
+ */
 export const PLAYER_ART = Object.freeze([
   '...#.....#...',
   '...#.....#...',
-  '....#####....',
-  '..#########..',
-  '.###########.',
-  '#############',
-  '###.#####.###',
+  '..###.#.###..',
+  '..#.#####.#..',
+  '.##.#####.##.',
+  '.#..#####..#.',
+  '#...#...#...#',
   '#...........#',
 ]);
 
@@ -99,33 +102,36 @@ export const FLY_FRAMES = Object.freeze([
   ]),
 ]);
 
-/** Invader bullet: two frames that alternate as it falls. */
+/**
+ * Invader bullet, a glob of spit that falls trailing a wobbling tail: two
+ * frames that alternate.
+ */
 export const INVADER_BULLET_FRAMES = Object.freeze([
   Object.freeze([
-    '..##',
-    '.##.',
-    '##..',
-    '....',
     '.#..',
+    '.#..',
+    '.##.',
+    '####',
+    '####',
     '.##.',
   ]),
   Object.freeze([
-    '.##.',
     '..#.',
-    '....',
-    '....',
-    '##..',
+    '..#.',
+    '.##.',
+    '####',
+    '####',
     '.##.',
   ]),
 ]);
 
-/** Player bullet. */
+/** Player bullet, a tracer with a gap in its tail. */
 export const PLAYER_BULLET_ART = Object.freeze([
   '##',
   '##',
   '##',
   '##',
-  '##',
+  '..',
   '##',
   '##',
   '##',
