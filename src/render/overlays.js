@@ -67,7 +67,7 @@ function drawGameOver(context, game) {
       GROUND_Y + 22, 2, Color.WHITE, Align.CENTER);
   if (isBlinkOn(game.time, PROMPT_BLINK_RATE)) {
     drawText(
-        context, 'PRESS ENTER', CENTER_X, GROUND_Y + 38, 2, Color.GREEN,
+        context, 'PRESS ENTER OR TAP', CENTER_X, GROUND_Y + 38, 2, Color.GREEN,
         Align.CENTER);
   }
 }
@@ -81,6 +81,6 @@ function drawPaused(context) {
   context.fillRect(0, 0, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT);
   drawText(context, 'PAUSED', CENTER_X, 270, 5, Color.WHITE, Align.CENTER);
   drawText(
-      context, 'PRESS P TO RESUME', CENTER_X, 330, 2, Color.GREEN,
+      context, 'PRESS P OR TAP TO RESUME', CENTER_X, 330, 2, Color.GREEN,
       Align.CENTER);
 }
