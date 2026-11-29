@@ -7,8 +7,8 @@ import {loadMuted, saveMuted} from '../storage.js';
 
 import {Synth} from './synth.js';
 
-/** Pitches of the fleet's four-step march, in Hz. */
-const MARCH_NOTES = Object.freeze([523, 440, 392, 330]);
+/** Pitches of the fleet's four-step march, in Hz: up, down, then a leap. */
+const MARCH_NOTES = Object.freeze([349, 440, 392, 294]);
 
 /** Rising notes played when a wave is cleared, in Hz. */
 const WAVE_CLEARED_NOTES = Object.freeze([392, 494, 587, 784]);
