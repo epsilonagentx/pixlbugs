@@ -159,10 +159,17 @@ export function createInvaders(playfieldWidth, top) {
 
 /** The whole formation, moving and shooting as one. */
 export class Fleet {
-  /** @param {number} top Y position of the top row. */
-  constructor(top) {
+  /**
+   * @param {number} top Y position of the top row.
+   * @param {function(): number} random Returns a number in [0, 1]. Decides when
+   *     the fleet shoots and which invader in which column fires.
+   */
+  constructor(top, random) {
     /** @const {!Array<!Invader>} */
     this.invaders = createInvaders(PLAYFIELD_WIDTH, top);
+
+    /** @private @const {function(): number} */
+    this.random_ = random;
 
     /**
      * 1 while marching right, -1 while marching left.
@@ -263,11 +270,12 @@ export class Fleet {
       return null;
     }
 
-    this.shotTimer_ = randomBetween(SHOT_DELAY_MIN, SHOT_DELAY_MAX) *
+    this.shotTimer_ =
+        randomBetween(SHOT_DELAY_MIN, SHOT_DELAY_MAX, this.random_) *
         (0.35 + 0.85 * this.getStrength_(alive));
 
     const columns = [...new Set(alive.map((invader) => invader.column))];
-    const column = randomItem(columns);
+    const column = randomItem(columns, this.random_);
     let shooter = null;
     for (const invader of alive) {
       if (invader.column === column && (!shooter || invader.y > shooter.y)) {

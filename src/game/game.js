@@ -6,7 +6,6 @@
 import {SoundEffects} from '../audio/sound_effects.js';
 import {GROUND_Y, PLAYFIELD_HEIGHT} from '../config.js';
 import {Action, Keyboard} from '../input/keyboard.js';
-import {loadHighScore, saveHighScore} from '../storage.js';
 
 import {Bullet} from './bullet.js';
 import {Bunker, createBunkers} from './bunkers.js';
@@ -56,10 +55,27 @@ const UFO_POPUP_TIME = 1;
 
 /** The game state and the rules that advance it each frame. */
 export class Game {
-  /** @param {!SoundEffects} sounds Plays the sound for each game event. */
-  constructor(sounds) {
+  /**
+   * @param {!SoundEffects} sounds Plays the sound for each game event.
+   * @param {function(): number} random Returns a number in [0, 1). The source
+   *     of every random choice the game makes.
+   * @param {{load: function(): number, save: function(number): void}} scores
+   *     Loads the saved high score and saves it when a game ends.
+   */
+  constructor(sounds, random, scores) {
     /** @private @const {!SoundEffects} */
     this.sounds_ = sounds;
+
+    /** @private @const {function(): number} */
+    this.random_ = random;
+
+    /**
+     * @private @const {{
+     *   load: function(): number,
+     *   save: function(number): void,
+     * }}
+     */
+    this.scores_ = scores;
 
     /** @type {!Phase} */
     this.phase = Phase.TITLE;
@@ -68,7 +84,7 @@ export class Game {
     this.score = 0;
 
     /** @type {number} */
-    this.highScore = loadHighScore();
+    this.highScore = scores.load();
 
     /**
      * Lives left, counting the ship in play.
@@ -100,7 +116,7 @@ export class Game {
     this.player = new Player();
 
     /** @type {!Fleet} */
-    this.fleet = new Fleet(FLEET_TOP);
+    this.fleet = new Fleet(FLEET_TOP, this.random_);
 
     /** @type {!Array<!Bunker>} */
     this.bunkers = createBunkers(BUNKER_TOP, BUNKER_LEFTS);
@@ -115,7 +131,7 @@ export class Game {
     this.popups = [];
 
     /** @type {!UfoSpawner} */
-    this.ufoSpawner = new UfoSpawner();
+    this.ufoSpawner = new UfoSpawner(this.random_);
 
     /**
      * Seconds until the next wave starts, while the banner shows.
@@ -357,7 +373,7 @@ export class Game {
     if (!bullet) return;
 
     bullet.spent = true;
-    const points = pickUfoPoints();
+    const points = pickUfoPoints(this.random_);
     this.addScore_(points);
     this.popups.push(
         new ScorePopup(ufo.x + ufo.width / 2, ufo.y, points, UFO_POPUP_TIME));
@@ -403,7 +419,7 @@ export class Game {
     bullet.spent = true;
     bunker.damage(
         bullet.x + bullet.width / 2, bullet.getLeadingEdge(),
-        BUNKER_BLAST_RADIUS);
+        BUNKER_BLAST_RADIUS, this.random_);
   }
 
   /**
@@ -462,7 +478,7 @@ export class Game {
     this.phase = Phase.GAME_OVER;
     this.gameOverMessage = message;
     this.highScore = Math.max(this.highScore, this.score);
-    saveHighScore(this.highScore);
+    this.scores_.save(this.highScore);
     this.sounds_.gameOver();
   }
 
@@ -482,11 +498,11 @@ export class Game {
    */
   setupWave_() {
     this.player = new Player();
-    this.fleet = new Fleet(FLEET_TOP);
+    this.fleet = new Fleet(FLEET_TOP, this.random_);
     this.bunkers = createBunkers(BUNKER_TOP, BUNKER_LEFTS);
     this.playerBullets = [];
     this.invaderBullets = [];
     this.popups = [];
-    this.ufoSpawner = new UfoSpawner();
+    this.ufoSpawner = new UfoSpawner(this.random_);
   }
 }
