@@ -8,6 +8,7 @@ import {PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH} from './config.js';
 import {Game} from './game/game.js';
 import {attachControls} from './input/controls.js';
 import {Keyboard} from './input/keyboard.js';
+import {attachTouchControls} from './input/touch.js';
 import {Renderer} from './render/renderer.js';
 
 /**
@@ -28,6 +29,9 @@ function main() {
   const game = new Game(sounds);
   const renderer = new Renderer(canvas.getContext('2d'));
   attachControls(canvas, game, keyboard, sounds);
+  const buttons = /** @type {!Array<!HTMLElement>} */ (
+      Array.from(document.querySelectorAll('[data-key]')));
+  attachTouchControls(canvas, buttons, game, keyboard, sounds);
 
   let lastTime = performance.now();
 

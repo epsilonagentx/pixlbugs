@@ -78,8 +78,8 @@ export function drawTitleScreen(context, sprites, time) {
 
   if (isBlinkOn(time, PROMPT_BLINK_RATE)) {
     drawText(
-        context, 'PRESS ENTER TO START', center, START_PROMPT_Y, 3, Color.GREEN,
-        Align.CENTER);
+        context, 'PRESS ENTER OR TAP TO START', center, START_PROMPT_Y, 4,
+        Color.GREEN, Align.CENTER);
   }
   drawText(
       context, 'ARROWS MOVE   SPACE FIRE   P PAUSE   M MUTE', center,

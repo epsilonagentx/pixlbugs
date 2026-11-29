@@ -21,7 +21,7 @@ dev server and for `npm run build`. Works fully offline.
    The game is written as ES modules, and browsers refuse to load modules from
    `file://`, so double-clicking `index.html` doesn't work.
 
-2. Press **ENTER** on the title screen.
+2. Press **ENTER** on the title screen, or tap the screen on a phone or tablet.
 
 The game's server, `server.js`, serves `index.html` and the files under `src/`,
 and nothing else. It listens on `127.0.0.1` only, unless `HOST` says otherwise.
@@ -35,6 +35,24 @@ and nothing else. It listens on `127.0.0.1` only, unless `HOST` says otherwise.
 | P                | Pause / resume|
 | M                | Mute / unmute |
 | ENTER            | Start / retry |
+
+### Touch screens
+
+On a phone or tablet the page shows buttons next to the game, so it plays
+without a keyboard:
+
+| Touch                 | Action                                       |
+| --------------------- | -------------------------------------------- |
+| ◀ / ▶ buttons         | Move ship (hold)                             |
+| FIRE button           | Fire (hold), or start from the title screen  |
+| Tap the screen        | Start, resume when paused, retry after a loss|
+| PAUSE / SOUND buttons | Pause / resume, mute / unmute                |
+
+You can hold a move button and FIRE at the same time. The buttons sit under
+your thumbs on either side of the screen when you turn the phone sideways.
+They only show on devices whose main input is a touch screen; a laptop with a
+touch screen keeps the keyboard layout. The first tap also unlocks the sound,
+which iOS and Android keep off until you touch the page.
 
 ## Rules
 
@@ -87,9 +105,11 @@ pixlbugs/
 │   │   └── sound_effects.js The game's sounds, and muting
 │   └── input/
 │       ├── keyboard.js     Held keys mapped to actions
-│       └── controls.js     Key, focus and visibility events
+│       ├── controls.js     Key, focus and visibility events
+│       └── touch.js        Screen taps and the on-screen buttons
 └── tests/
     ├── logic.test.js       Unit tests for bunkers, collisions, and wave layout
+    ├── touch.test.js       What a tap does in each phase of the game
     └── server.test.js      What server.js serves and refuses
 ```
 
@@ -260,6 +280,7 @@ and isn't part of what players run.
 
 ## Known simplifications
 
-- Keyboard only; there are no touch controls.
+- The touch buttons are fixed in place; their size and position can't be
+  changed.
 - Bunker damage is cell-based rather than per-pixel.
 - Player and invader bullets pass through each other.

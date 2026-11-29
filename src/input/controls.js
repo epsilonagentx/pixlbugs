@@ -46,12 +46,13 @@ export function attachControls(canvas, game, keyboard, sounds) {
 }
 
 /**
- * Acts on a key that triggers a one-off command rather than being held.
+ * Acts on a key that triggers a one-off command rather than being held. The
+ * on-screen buttons call this too, as the keys they stand in for.
  * @param {string} key Lowercase key that went down.
  * @param {!Game} game
  * @param {!SoundEffects} sounds
  */
-function runCommand(key, game, sounds) {
+export function runCommand(key, game, sounds) {
   switch (key) {
     case 'enter':
       if (game.phase === Phase.TITLE) {

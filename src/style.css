@@ -46,3 +46,117 @@ canvas {
   opacity: 0.65;
   text-align: center;
 }
+
+/* On-screen buttons. They are hidden until a touch screen turns them on, in
+   the @media block below. */
+.stage { display: grid; justify-items: center; }
+.pad { display: none; gap: 12px; }
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--btn);
+  height: var(--btn);
+  padding: 0;
+  font: inherit;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: inherit;
+  background: rgba(16, 51, 28, 0.55);
+  border: 3px solid #1d7a3e;
+  border-radius: 16px;
+  /* Keep fingers on the buttons from scrolling, zooming, selecting text or
+     opening menus. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn > * { pointer-events: none; }
+.btn.held {
+  color: #04110a;
+  background: #7dffa0;
+  box-shadow: 0 0 24px rgba(35, 255, 120, 0.5);
+}
+.btn-fire {
+  width: calc(var(--btn) * 1.4);
+  height: calc(var(--btn) * 1.4);
+  border-radius: 50%;
+  font-size: 18px;
+}
+.btn-small {
+  width: auto;
+  min-width: 88px;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+/* Arrows are drawn with borders, since the arrow characters turn into
+   colored emoji on some phones. */
+.arrow {
+  width: 0;
+  height: 0;
+  border: 0 solid transparent;
+  border-width: 18px 0;
+}
+.arrow-left { border-right: 28px solid currentColor; }
+.arrow-right { border-left: 28px solid currentColor; }
+
+@media (pointer: coarse) {
+  :root { --btn: clamp(64px, 20vmin, 104px); }
+  body {
+    display: block;
+    overscroll-behavior: none;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .hint { display: none; }
+  .pad { display: flex; align-items: center; justify-content: center; }
+  .stage {
+    gap: 12px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(8px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+    /* Portrait: the screen on top, the buttons below it. */
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+        "screen screen"
+        "move fire"
+        "system system";
+  }
+  .screen { grid-area: screen; }
+  .pad-move { grid-area: move; }
+  .pad-fire { grid-area: fire; }
+  .pad-system { grid-area: system; }
+  canvas { width: min(calc(100vw - 16px), 800px); max-width: none; }
+}
+
+/* Landscape: the buttons go on either side of the screen, under the thumbs. */
+@media (pointer: coarse) and (orientation: landscape) {
+  :root { --btn: clamp(56px, 18vh, 96px); }
+  .stage {
+    gap: 8px 12px;
+    align-content: center;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: 1fr 1fr;
+    grid-template-areas:
+        "move screen fire"
+        "system screen fire";
+  }
+  .screen { align-self: center; }
+  .pad-move { align-self: end; }
+  .pad-system { align-self: start; }
+  canvas {
+    /* As tall as the window, but leaving room for two buttons on each side. */
+    width: min(calc((100vh - 16px) * 4 / 3), calc(100vw - 2 * (var(--btn) * 2 + 40px)), 800px);
+    width: min(calc((100dvh - 16px) * 4 / 3), calc(100vw - 2 * (var(--btn) * 2 + 40px)), 800px);
+  }
+}
