@@ -3,7 +3,7 @@
  */
 
 import {SoundEffects} from '../audio/sound_effects.js';
-import {Game, Phase} from '../game/game.js';
+import {Game} from '../game/game.js';
 
 import {Keyboard} from './keyboard.js';
 
@@ -55,14 +55,10 @@ export function attachControls(canvas, game, keyboard, sounds) {
 export function runCommand(key, game, sounds) {
   switch (key) {
     case 'enter':
-      if (game.phase === Phase.TITLE) {
-        game.start();
-      } else if (game.phase === Phase.GAME_OVER) {
-        game.showTitle();
-      }
+      game.primaryAction();
       break;
     case ' ':
-      if (game.phase === Phase.TITLE) game.start();
+      game.pressFire();
       break;
     case 'p':
       game.togglePause();

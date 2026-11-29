@@ -34,7 +34,7 @@ and nothing else. It listens on `127.0.0.1` only, unless `HOST` says otherwise.
 | SPACE            | Fire          |
 | P                | Pause / resume|
 | M                | Mute / unmute |
-| ENTER            | Start / retry |
+| ENTER            | Start, resume, retry |
 
 ### Touch screens
 
@@ -109,7 +109,7 @@ pixlbugs/
 │       └── touch.js        Screen taps and the on-screen buttons
 └── tests/
     ├── logic.test.js       Unit tests for bunkers, collisions, and wave layout
-    ├── touch.test.js       What a tap does in each phase of the game
+    ├── commands.test.js    What the keys, buttons and taps do in each phase
     └── server.test.js      What server.js serves and refuses
 ```
 
