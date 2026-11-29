@@ -23,8 +23,9 @@ RUN apk upgrade --no-cache \
  && apk add --no-network alpine-baselayout-data \
  && apk del apk-tools ssl_client alpine-baselayout busybox busybox-binsh
 WORKDIR /app
-# package.json makes Node treat server.js as an ES module.
-COPY package.json server.js index.html ./
+# package.json makes Node treat server.js as an ES module. LICENSE travels
+# with the game, since the GPL asks for its text to come with every copy.
+COPY package.json server.js index.html LICENSE ./
 COPY src ./src
 # Standard OCI labels: what the image is and who made it, for
 # `docker inspect` and for tools that read them. Here, after the RUN step, a
@@ -32,6 +33,7 @@ COPY src ./src
 LABEL org.opencontainers.image.title="Pixlbugs" \
       org.opencontainers.image.description="A retro shoot-'em-up built with vanilla JavaScript and the Canvas API." \
       org.opencontainers.image.authors="epsilonagentx" \
+      org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.url="https://hub.docker.com/r/epsilonagentx/pixlbugs" \
       org.opencontainers.image.base.name="docker.io/library/node:24-alpine"
 ENV HOST=0.0.0.0 PORT=8000
