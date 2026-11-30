@@ -9,7 +9,7 @@ import {Action, Keyboard} from '../input/keyboard.js';
 
 import {Bullet} from './bullet.js';
 import {Bunker, createBunkers} from './bunkers.js';
-import {Fleet, Invader, INVADER_HEIGHT, INVADER_WIDTH} from './invaders.js';
+import {Fleet, INVADER_HEIGHT, INVADER_WIDTH} from './invaders.js';
 import {Player} from './player.js';
 import {ScorePopup} from './score_popup.js';
 import {pickUfoPoints, UfoSpawner} from './ufo.js';
@@ -223,12 +223,9 @@ export class Game {
    * @private
    */
   updatePlaying_(dt, keyboard) {
-    // Snapshot the fleet before anything dies this frame. Every step below
-    // works on the fleet as it stood at the start of the frame.
-    const alive = this.fleet.getAlive();
     if (!this.updatePlayer_(dt, keyboard)) return;
-    if (!this.updateFleet_(dt, alive)) return;
-    this.updateInvaderFire_(dt, alive);
+    if (!this.updateFleet_(dt)) return;
+    this.updateInvaderFire_(dt);
     this.updateBullets_(dt);
     this.updatePopups_(dt);
     this.updateUfo_(dt);
@@ -267,35 +264,34 @@ export class Game {
    * Marches the fleet and applies what it touches: the ship, the ground and
    * the bunkers.
    * @param {number} dt Seconds since the last frame.
-   * @param {!Array<!Invader>} alive The invaders alive at the start of the
-   *     frame.
    * @return {boolean} False if the wave or the game ended.
    * @private
    */
-  updateFleet_(dt, alive) {
-    if (alive.length === 0) {
+  updateFleet_(dt) {
+    if (this.fleet.getAlive().length === 0) {
       this.clearWave_();
       return false;
     }
 
-    for (const beat of this.fleet.march(dt, alive)) {
+    for (const beat of this.fleet.march(dt)) {
       this.sounds_.march(beat);
     }
 
     const player = this.player;
     if (player.isVulnerable() &&
-        alive.some(
+        this.fleet.getAlive().some(
             (invader) => invader.overlaps(
                 player.x, player.y, player.width, player.height))) {
       this.killPlayer_();
     }
 
-    if (this.fleet.getBottom(alive) >= GROUND_Y) {
+    if (this.fleet.getBottom() >= GROUND_Y) {
       this.endGame_('INVASION!');
       return false;
     }
 
     // Invaders grind away any bunker they touch.
+    const alive = this.fleet.getAlive();
     for (const bunker of this.bunkers) {
       for (const invader of alive) {
         bunker.erase(invader.x, invader.y, INVADER_WIDTH, INVADER_HEIGHT);
@@ -307,13 +303,11 @@ export class Game {
   /**
    * Lets the fleet shoot when its timer runs out.
    * @param {number} dt Seconds since the last frame.
-   * @param {!Array<!Invader>} alive The invaders alive at the start of the
-   *     frame.
    * @private
    */
-  updateInvaderFire_(dt, alive) {
+  updateInvaderFire_(dt) {
     const shooter = this.fleet.updateShooting(
-        dt, alive, this.invaderBullets.length, this.player.isExploding());
+        dt, this.invaderBullets.length, this.player.isExploding());
     if (!shooter) return;
     this.invaderBullets.push(Bullet.fromInvader(
         shooter.x + INVADER_WIDTH / 2, shooter.y + INVADER_HEIGHT, this.wave));
@@ -389,13 +383,10 @@ export class Game {
   shootInvaders_() {
     for (const bullet of this.playerBullets) {
       if (bullet.spent) continue;
-      const invader = this.fleet.invaders.find(
-          (candidate) => candidate.alive &&
-              candidate.overlaps(
-                  bullet.x, bullet.y, bullet.width, bullet.height));
+      const invader =
+          this.fleet.hit(bullet.x, bullet.y, bullet.width, bullet.height);
       if (!invader) continue;
 
-      invader.alive = false;
       bullet.spent = true;
       this.addScore_(invader.points);
       this.popups.push(new ScorePopup(

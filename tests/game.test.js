@@ -6,6 +6,7 @@ import * as assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {GROUND_Y} from '../src/config.js';
+import {Bullet} from '../src/game/bullet.js';
 import {Game, Phase} from '../src/game/game.js';
 import {Keyboard} from '../src/input/keyboard.js';
 
@@ -29,4 +30,16 @@ test('game over saves the high score through the store', () => {
 
   assert.equal(game.phase, Phase.GAME_OVER);
   assert.deepEqual(scores.saved, [1200]);
+});
+
+test('a player bullet that hits an invader scores it and destroys it', () => {
+  const game = new Game(silentSounds(), () => 0.5, memoryScores());
+  game.start();
+  const target = game.fleet.invaders[0];
+  game.playerBullets.push(new Bullet(target.x + 2, target.y + 2, 2, 6, -700));
+
+  game.update(0, new Keyboard());
+
+  assert.equal(game.score, target.points);
+  assert.equal(game.fleet.getAlive().includes(target), false);
 });
