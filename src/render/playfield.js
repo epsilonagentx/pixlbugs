@@ -81,8 +81,11 @@ export function drawPlayfield(context, game, sprites) {
     context.drawImage(bulletFrame, bullet.x, bullet.y);
   }
 
-  if (game.phase === Phase.PLAYING || game.phase === Phase.WAVE_CLEARED) {
-    drawPlayer(context, game.player, sprites, game.time);
+  if (game.phase === Phase.PLAYING || game.phase === Phase.WAVE_CLEARED ||
+      game.phase === Phase.PAUSED) {
+    // The clock has stopped while paused, so a blink would stick on or off.
+    drawPlayer(
+        context, game.player, sprites, game.time, game.phase !== Phase.PAUSED);
   }
 
   for (const popup of game.popups) {
@@ -118,15 +121,19 @@ function drawBunker(context, bunker) {
  * @param {!Player} player
  * @param {!Sprites} sprites
  * @param {number} time Seconds on the game clock.
+ * @param {boolean} blinking Whether a protected ship blinks.
  */
-function drawPlayer(context, player, sprites, time) {
+function drawPlayer(context, player, sprites, time, blinking) {
   if (player.isExploding()) {
     drawExplosion(
         context, player.x + player.width / 2, player.y + player.height / 2,
         player.getExplosionAge());
     return;
   }
-  if (player.isProtected() && isBlinkOn(time, PROTECTED_BLINK_RATE)) return;
+  if (blinking && player.isProtected() &&
+      isBlinkOn(time, PROTECTED_BLINK_RATE)) {
+    return;
+  }
   context.drawImage(sprites.player, player.x, player.y);
 }
 
