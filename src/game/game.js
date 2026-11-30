@@ -4,7 +4,7 @@
  */
 
 import {SoundEffects} from '../audio/sound_effects.js';
-import {GROUND_Y, PLAYFIELD_HEIGHT} from '../config.js';
+import {GROUND_Y} from '../config.js';
 import {Action, Keyboard} from '../input/keyboard.js';
 
 import {Bullet} from './bullet.js';
@@ -12,6 +12,7 @@ import {Bunker, createBunkers} from './bunkers.js';
 import {Fleet, INVADER_HEIGHT, INVADER_WIDTH} from './invaders.js';
 import {Player} from './player.js';
 import {ScorePopup} from './score_popup.js';
+import {Shots} from './shots.js';
 import {pickUfoPoints, UfoSpawner} from './ufo.js';
 
 /**
@@ -43,9 +44,6 @@ const BUNKER_LEFTS = Object.freeze([130, 288, 446, 604]);
 
 /** Radius of the hole a bullet blasts in a bunker, in cells. */
 const BUNKER_BLAST_RADIUS = 1;
-
-/** Player bullets that fly above this Y position are removed. */
-const PLAYER_BULLET_CEILING = 44;
 
 /** Seconds the score for an invader floats on screen. */
 const INVADER_POPUP_TIME = 0.9;
@@ -121,11 +119,8 @@ export class Game {
     /** @type {!Array<!Bunker>} */
     this.bunkers = createBunkers(BUNKER_TOP, BUNKER_LEFTS);
 
-    /** @type {!Array<!Bullet>} */
-    this.playerBullets = [];
-
-    /** @type {!Array<!Bullet>} */
-    this.invaderBullets = [];
+    /** @const {!Shots} */
+    this.shots = new Shots();
 
     /** @type {!Array<!ScorePopup>} */
     this.popups = [];
@@ -253,8 +248,8 @@ export class Game {
         Number(keyboard.isHeld(Action.LEFT));
     this.player.update(dt, direction);
     if (keyboard.isHeld(Action.FIRE) &&
-        this.player.canFire(this.playerBullets.length)) {
-      this.playerBullets.push(...this.player.fire());
+        this.player.canFire(this.shots.getPlayerRoom())) {
+      this.shots.addPlayerBullets(this.player.fire());
       this.sounds_.shoot();
     }
     return true;
@@ -307,110 +302,104 @@ export class Game {
    */
   updateInvaderFire_(dt) {
     const shooter = this.fleet.updateShooting(
-        dt, this.invaderBullets.length, this.player.isExploding());
+        dt, this.shots.getInvaderRoom(), this.player.isExploding());
     if (!shooter) return;
-    this.invaderBullets.push(Bullet.fromInvader(
+    this.shots.addInvaderBullet(Bullet.fromInvader(
         shooter.x + INVADER_WIDTH / 2, shooter.y + INVADER_HEIGHT, this.wave));
     this.sounds_.invaderShoot();
   }
 
   /**
-   * Moves every bullet, resolves what each one hits, and removes bullets that
-   * hit something or left the playfield.
+   * Moves every bullet and applies what each one hits. Shots keeps the bullets
+   * and removes the spent ones at the end of the frame.
    * @param {number} dt Seconds since the last frame.
    * @private
    */
   updateBullets_(dt) {
-    for (const bullet of this.playerBullets) {
-      bullet.move(dt);
-    }
-    this.shootUfo_();
-    this.shootInvaders_();
-    for (const bullet of this.playerBullets) {
-      if (!bullet.spent) this.hitBunker_(bullet);
-    }
-
-    for (const bullet of this.invaderBullets) {
-      bullet.move(dt);
-    }
-    // killPlayer_ replaces invaderBullets with an empty array. This loop keeps
-    // going over the old one, so later bullets can still chip the bunkers.
-    for (const bullet of this.invaderBullets) {
-      if (bullet.spent || bullet.y > PLAYFIELD_HEIGHT) continue;
-      this.hitBunker_(bullet);
-      if (!bullet.spent && this.player.isVulnerable() &&
-          this.player.overlaps(
-              bullet.x, bullet.y, bullet.width, bullet.height)) {
-        bullet.spent = true;
-        this.killPlayer_();
-      }
-    }
-
-    this.playerBullets = this.playerBullets.filter(
-        (bullet) => !bullet.spent && bullet.y > PLAYER_BULLET_CEILING);
-    this.invaderBullets = this.invaderBullets.filter(
-        (bullet) => !bullet.spent && bullet.y < PLAYFIELD_HEIGHT);
+    this.shots.move(dt);
+    this.shots.resolvePlayerHits((bullet) => this.shootUfo_(bullet));
+    this.shots.resolvePlayerHits((bullet) => this.shootInvader_(bullet));
+    this.shots.resolvePlayerHits((bullet) => this.hitBunker_(bullet));
+    this.shots.resolveInvaderHits(
+        (bullet) => this.hitBunker_(bullet) || this.hitPlayer_(bullet));
+    this.shots.sweep();
   }
 
   /**
-   * Checks the player's bullets against the saucer. At most one bullet can
-   * shoot it down.
+   * Shoots down the saucer if the bullet overlaps it. Once one bullet has, the
+   * saucer is gone for the rest of the frame.
+   * @param {!Bullet} bullet A player bullet.
+   * @return {boolean} Whether the bullet hit the saucer.
    * @private
    */
-  shootUfo_() {
+  shootUfo_(bullet) {
     const ufo = this.ufoSpawner.ufo;
-    if (!ufo) return;
-    const bullet = this.playerBullets.find(
-        (candidate) => !candidate.spent &&
-            ufo.overlaps(
-                candidate.x, candidate.y, candidate.width, candidate.height));
-    if (!bullet) return;
+    if (!ufo ||
+        !ufo.overlaps(bullet.x, bullet.y, bullet.width, bullet.height)) {
+      return false;
+    }
 
-    bullet.spent = true;
     const points = pickUfoPoints(this.random_);
     this.addScore_(points);
     this.popups.push(
         new ScorePopup(ufo.x + ufo.width / 2, ufo.y, points, UFO_POPUP_TIME));
     this.ufoSpawner.remove();
     this.sounds_.ufoHit();
+    return true;
   }
 
   /**
-   * Checks the player's bullets against the fleet. Each bullet destroys at
+   * Destroys the invader the bullet overlaps, if any. Each bullet destroys at
    * most one invader.
+   * @param {!Bullet} bullet A player bullet.
+   * @return {boolean} Whether the bullet hit an invader.
    * @private
    */
-  shootInvaders_() {
-    for (const bullet of this.playerBullets) {
-      if (bullet.spent) continue;
-      const invader =
-          this.fleet.hit(bullet.x, bullet.y, bullet.width, bullet.height);
-      if (!invader) continue;
+  shootInvader_(bullet) {
+    const invader =
+        this.fleet.hit(bullet.x, bullet.y, bullet.width, bullet.height);
+    if (!invader) return false;
 
-      bullet.spent = true;
-      this.addScore_(invader.points);
-      this.popups.push(new ScorePopup(
-          invader.x + INVADER_WIDTH / 2, invader.y, invader.points,
-          INVADER_POPUP_TIME));
-      this.sounds_.invaderKilled();
-    }
+    this.addScore_(invader.points);
+    this.popups.push(new ScorePopup(
+        invader.x + INVADER_WIDTH / 2, invader.y, invader.points,
+        INVADER_POPUP_TIME));
+    this.sounds_.invaderKilled();
+    return true;
   }
 
   /**
-   * Stops a bullet at the first bunker it hits and blasts a hole where its
-   * tip struck.
+   * Blasts a hole in the first bunker the bullet overlaps, where its tip
+   * struck.
    * @param {!Bullet} bullet
+   * @return {boolean} Whether the bullet hit a bunker.
    * @private
    */
   hitBunker_(bullet) {
     const bunker = this.bunkers.find(
         (candidate) => candidate.overlaps(
             bullet.x, bullet.y, bullet.width, bullet.height));
-    if (!bunker) return;
-    bullet.spent = true;
+    if (!bunker) return false;
     bunker.damage(
         bullet.x + bullet.width / 2, bullet.getLeadingEdge(),
         BUNKER_BLAST_RADIUS, this.random_);
+    return true;
+  }
+
+  /**
+   * Blows up the ship if the bullet overlaps it and it can be hit.
+   * @param {!Bullet} bullet An invader bullet.
+   * @return {boolean} Whether the bullet hit the ship.
+   * @private
+   */
+  hitPlayer_(bullet) {
+    if (!this.player.isVulnerable() ||
+        !this.player.overlaps(
+            bullet.x, bullet.y, bullet.width, bullet.height)) {
+      return false;
+    }
+    this.killPlayer_();
+    return true;
   }
 
   /**
@@ -441,8 +430,7 @@ export class Game {
     this.waveClearedTimer_ = WAVE_CLEARED_TIME;
     // Drop everything in flight so the banner is not drawn over frozen
     // bullets.
-    this.playerBullets = [];
-    this.invaderBullets = [];
+    this.shots.clear();
     this.ufoSpawner.remove();
     this.sounds_.waveCleared();
   }
@@ -456,7 +444,7 @@ export class Game {
     if (this.player.isExploding()) return;
     this.player.explode();
     this.lives--;
-    this.invaderBullets = [];
+    this.shots.clearInvaderBullets();
     this.sounds_.explosion();
   }
 
@@ -491,8 +479,7 @@ export class Game {
     this.player = new Player();
     this.fleet = new Fleet(FLEET_TOP, this.random_);
     this.bunkers = createBunkers(BUNKER_TOP, BUNKER_LEFTS);
-    this.playerBullets = [];
-    this.invaderBullets = [];
+    this.shots.clear();
     this.popups = [];
     this.ufoSpawner = new UfoSpawner(this.random_);
   }

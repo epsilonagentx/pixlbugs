@@ -36,10 +36,48 @@ test('a player bullet that hits an invader scores it and destroys it', () => {
   const game = new Game(silentSounds(), () => 0.5, memoryScores());
   game.start();
   const target = game.fleet.invaders[0];
-  game.playerBullets.push(new Bullet(target.x + 2, target.y + 2, 2, 6, -700));
+  game.shots.addPlayerBullets(
+      [new Bullet(target.x + 2, target.y + 2, 2, 6, -700)]);
 
   game.update(0, new Keyboard());
 
   assert.equal(game.score, target.points);
   assert.equal(game.fleet.getAlive().includes(target), false);
 });
+
+test('holding fire adds a volley only when two bullets fit on screen', () => {
+  const game = new Game(silentSounds(), () => 0.5, memoryScores());
+  game.start();
+  const keyboard = new Keyboard();
+  keyboard.press(' ');
+  // Bullets at the far left, clear of the fleet and the bunkers.
+  const parked = (x) => new Bullet(x, 480, 2, 6, -700);
+  game.shots.addPlayerBullets([parked(0), parked(10), parked(20)]);
+
+  game.update(1 / 60, keyboard);
+  assert.equal(game.shots.getPlayerBullets().length, 3);
+
+  game.shots.clear();
+  game.shots.addPlayerBullets([parked(0), parked(10)]);
+
+  game.update(1 / 60, keyboard);
+  assert.equal(game.shots.getPlayerBullets().length, 4);
+});
+
+test(
+    'an invader bullet that hits the ship costs a life and clears them', () => {
+      const game = new Game(silentSounds(), () => 0.5, memoryScores());
+      game.start();
+      const keyboard = new Keyboard();
+      // Runs out the new ship's 1.5 seconds of spawn protection.
+      for (let frame = 0; frame < 95; frame++) game.update(0.016, keyboard);
+      const ship = game.player;
+      game.shots.addInvaderBullet(
+          new Bullet(ship.x + 4, ship.y + 2, 4, 10, 170));
+      game.shots.addInvaderBullet(new Bullet(0, 300, 4, 10, 170));
+
+      game.update(0.016, keyboard);
+
+      assert.equal(game.lives, 2);
+      assert.deepEqual(game.shots.getInvaderBullets(), []);
+    });

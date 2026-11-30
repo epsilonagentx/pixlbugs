@@ -72,9 +72,6 @@ const FIRST_SHOT_DELAY = 1.6;
 const SHOT_DELAY_MIN = 0.55;
 const SHOT_DELAY_MAX = 1.65;
 
-/** Most invader bullets allowed on screen at once. */
-const MAX_BULLETS = 3;
-
 /**
  * @param {number} row Formation row, counted from the top.
  * @return {!InvaderType}
@@ -275,14 +272,15 @@ export class Fleet {
    * Counts down to the next shot and picks who fires it: the lowest invader
    * in a random column. Thinner fleets shoot more often.
    * @param {number} dt Seconds since the last frame.
-   * @param {number} bulletsInFlight Invader bullets already on screen.
+   * @param {number} room How many more invader bullets fit on screen. With no
+   *     room the fleet holds fire.
    * @param {boolean} holdFire Whether to skip shooting, for example while the
    *     ship is exploding.
    * @return {?Invader} The invader that shoots this frame, if any.
    */
-  updateShooting(dt, bulletsInFlight, holdFire) {
+  updateShooting(dt, room, holdFire) {
     this.shotTimer_ -= dt;
-    if (bulletsInFlight >= MAX_BULLETS || this.shotTimer_ > 0 || holdFire) {
+    if (room <= 0 || this.shotTimer_ > 0 || holdFire) {
       return null;
     }
 

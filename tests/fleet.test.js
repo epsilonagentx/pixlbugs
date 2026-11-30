@@ -14,7 +14,7 @@ test('updateShooting picks a random column, then its lowest invader', () => {
   // a column: 0.3 of 11 columns is column 3.
   const fleet = new Fleet(128, scriptedRandom([0.5, 0.3]));
 
-  const shooter = fleet.updateShooting(10, 0, false);
+  const shooter = fleet.updateShooting(10, 1, false);
 
   assert.equal(shooter.column, 3);
   assert.equal(shooter.row, INVADER_ROWS - 1);
@@ -27,10 +27,17 @@ test('updateShooting never picks a dead invader', () => {
     if (invader.column === 3) invader.alive = false;
   }
 
-  const shooter = fleet.updateShooting(10, 0, false);
+  const shooter = fleet.updateShooting(10, 1, false);
 
   assert.ok(shooter);
   assert.notEqual(shooter.column, 3);
+});
+
+test('updateShooting holds fire while there is no room for a bullet', () => {
+  // No random numbers are scripted: a fleet that held fire must not draw any.
+  const fleet = new Fleet(128, scriptedRandom([]));
+
+  assert.equal(fleet.updateShooting(10, 0, false), null);
 });
 
 test('hit destroys the invader that a bullet overlaps and returns it', () => {

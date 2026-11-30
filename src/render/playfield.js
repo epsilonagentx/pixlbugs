@@ -70,14 +70,14 @@ export function drawPlayfield(context, game, sprites) {
         frames[invaderStep % frames.length], invader.x, invader.y);
   }
 
-  for (const bullet of game.playerBullets) {
+  for (const bullet of game.shots.getPlayerBullets()) {
     context.drawImage(sprites.playerBullet, bullet.x, bullet.y);
   }
   const bulletFrames = sprites.invaderBullet;
   const bulletFrame =
       bulletFrames[Math.floor(game.time * INVADER_BULLET_FRAME_RATE) %
                    bulletFrames.length];
-  for (const bullet of game.invaderBullets) {
+  for (const bullet of game.shots.getInvaderBullets()) {
     context.drawImage(bulletFrame, bullet.x, bullet.y);
   }
 

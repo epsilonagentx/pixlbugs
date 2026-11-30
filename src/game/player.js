@@ -21,9 +21,6 @@ const RELOAD_TIME = 0.32;
 /** Each volley fires one bullet at each of these offsets from the center. */
 const VOLLEY_OFFSETS = Object.freeze([-8, 8]);
 
-/** Most player bullets allowed on screen at once. */
-const MAX_BULLETS = 4;
-
 /** Seconds the explosion lasts before the ship respawns. */
 const EXPLOSION_TIME = 1.7;
 
@@ -120,13 +117,11 @@ export class Player {
   }
 
   /**
-   * @param {number} bulletsInFlight Player bullets already on screen.
-   * @return {boolean} Whether the cannon has reloaded and a whole volley fits
-   *     under the bullet limit.
+   * @param {number} room How many more player bullets fit on screen.
+   * @return {boolean} Whether the cannon has reloaded and a whole volley fits.
    */
-  canFire(bulletsInFlight) {
-    return this.reloadTimer_ <= 0 &&
-        bulletsInFlight + VOLLEY_OFFSETS.length <= MAX_BULLETS;
+  canFire(room) {
+    return this.reloadTimer_ <= 0 && VOLLEY_OFFSETS.length <= room;
   }
 
   /**

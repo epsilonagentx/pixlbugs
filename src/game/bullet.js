@@ -45,8 +45,8 @@ export class Bullet {
     this.velocity_ = velocity;
 
     /**
-     * Set when the bullet hits something. Spent bullets are removed at the end
-     * of the frame.
+     * Set by Shots when the bullet hits something. Shots removes spent bullets
+     * at the end of the frame.
      * @type {boolean}
      */
     this.spent = false;
