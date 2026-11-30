@@ -198,12 +198,15 @@ export class Game {
    * @param {!Keyboard} keyboard Keys held for steering and firing.
    */
   update(dt, keyboard) {
-    this.time += dt;
+    // The clock stops while paused, so every animation freezes with it.
+    if (this.phase !== Phase.PAUSED) this.time += dt;
     switch (this.phase) {
       case Phase.PLAYING:
         this.updatePlaying_(dt, keyboard);
         break;
       case Phase.WAVE_CLEARED:
+        // Popups keep floating through the banner. setupWave_ clears them.
+        this.updatePopups_(dt);
         this.waveClearedTimer_ -= dt;
         if (this.waveClearedTimer_ <= 0) {
           this.wave++;
@@ -461,13 +464,18 @@ export class Game {
   }
 
   /**
-   * Ends the game and saves the high score.
+   * Ends the game, clears what is in flight, and saves the high score.
    * @param {string} message Headline for the game-over screen.
    * @private
    */
   endGame_(message) {
     this.phase = Phase.GAME_OVER;
     this.gameOverMessage = message;
+    // Nothing moves on the game-over screen, so clear whatever would be left
+    // frozen on it.
+    this.playerBullets = [];
+    this.invaderBullets = [];
+    this.popups = [];
     this.highScore = Math.max(this.highScore, this.score);
     this.scores_.save(this.highScore);
     this.sounds_.gameOver();
