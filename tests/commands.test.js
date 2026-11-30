@@ -9,12 +9,15 @@ import {test} from 'node:test';
 import {Game, Phase} from '../src/game/game.js';
 import {runCommand} from '../src/input/controls.js';
 
+import {memoryScores, silentSounds} from './fakes.js';
+
 /**
- * @return {!Game} A game on the title screen whose sounds make no noise.
+ * @return {!Game} A game on the title screen whose sounds make no noise. Its
+ *     random source always returns one half, since commands do not depend on
+ *     chance.
  */
 function createQuietGame() {
-  const silent = new Proxy({}, {get: () => () => {}});
-  return new Game(/** @type {?} */ (silent));
+  return new Game(silentSounds(), () => 0.5, memoryScores());
 }
 
 test('primaryAction starts a game from the title screen', () => {

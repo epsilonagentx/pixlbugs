@@ -159,10 +159,17 @@ export function createInvaders(playfieldWidth, top) {
 
 /** The whole formation, moving and shooting as one. */
 export class Fleet {
-  /** @param {number} top Y position of the top row. */
-  constructor(top) {
+  /**
+   * @param {number} top Y position of the top row.
+   * @param {function(): number} random Returns a number in [0, 1]. Decides when
+   *     the fleet shoots and which invader in which column fires.
+   */
+  constructor(top, random) {
     /** @const {!Array<!Invader>} */
     this.invaders = createInvaders(PLAYFIELD_WIDTH, top);
+
+    /** @private @const {function(): number} */
+    this.random_ = random;
 
     /**
      * 1 while marching right, -1 while marching left.
@@ -195,12 +202,29 @@ export class Fleet {
   }
 
   /**
-   * @param {!Array<!Invader>} alive The invaders still alive.
-   * @return {number} Y position of the lowest invader's bottom edge.
+   * Destroys the living invader that a player's bullet overlaps, if any. A
+   * bullet destroys at most one invader, and a destroyed invader cannot be hit
+   * again.
+   * @param {number} x Left edge of the bullet.
+   * @param {number} y Top edge of the bullet.
+   * @param {number} width
+   * @param {number} height
+   * @return {?Invader} The invader destroyed, or null if the bullet hit none.
    */
-  getBottom(alive) {
+  hit(x, y, width, height) {
+    const invader = this.getAlive().find(
+        (candidate) => candidate.overlaps(x, y, width, height));
+    if (!invader) return null;
+    invader.alive = false;
+    return invader;
+  }
+
+  /**
+   * @return {number} Y position of the lowest living invader's bottom edge.
+   */
+  getBottom() {
     let bottom = -Infinity;
-    for (const invader of alive) {
+    for (const invader of this.getAlive()) {
       bottom = Math.max(bottom, invader.y + INVADER_HEIGHT);
     }
     return bottom;
@@ -210,11 +234,11 @@ export class Fleet {
    * Marches the fleet sideways. At a wall it drops instead and turns around.
    * The fewer invaders are left, the faster it goes.
    * @param {number} dt Seconds since the last frame.
-   * @param {!Array<!Invader>} alive The invaders still alive.
    * @return {!Array<number>} March beats to play this frame, in order.
    */
-  march(dt, alive) {
-    const speed = BASE_SPEED * (1 + SPEEDUP * (1 - this.getStrength_(alive)));
+  march(dt) {
+    const alive = this.getAlive();
+    const speed = BASE_SPEED * (1 + SPEEDUP * (1 - this.getStrength_()));
     const step = speed * dt * this.direction_;
     let left = Infinity;
     let right = -Infinity;
@@ -251,23 +275,24 @@ export class Fleet {
    * Counts down to the next shot and picks who fires it: the lowest invader
    * in a random column. Thinner fleets shoot more often.
    * @param {number} dt Seconds since the last frame.
-   * @param {!Array<!Invader>} alive The invaders still alive.
    * @param {number} bulletsInFlight Invader bullets already on screen.
    * @param {boolean} holdFire Whether to skip shooting, for example while the
    *     ship is exploding.
    * @return {?Invader} The invader that shoots this frame, if any.
    */
-  updateShooting(dt, alive, bulletsInFlight, holdFire) {
+  updateShooting(dt, bulletsInFlight, holdFire) {
     this.shotTimer_ -= dt;
     if (bulletsInFlight >= MAX_BULLETS || this.shotTimer_ > 0 || holdFire) {
       return null;
     }
 
-    this.shotTimer_ = randomBetween(SHOT_DELAY_MIN, SHOT_DELAY_MAX) *
-        (0.35 + 0.85 * this.getStrength_(alive));
+    const alive = this.getAlive();
+    this.shotTimer_ =
+        randomBetween(SHOT_DELAY_MIN, SHOT_DELAY_MAX, this.random_) *
+        (0.35 + 0.85 * this.getStrength_());
 
     const columns = [...new Set(alive.map((invader) => invader.column))];
-    const column = randomItem(columns);
+    const column = randomItem(columns, this.random_);
     let shooter = null;
     for (const invader of alive) {
       if (invader.column === column && (!shooter || invader.y > shooter.y)) {
@@ -278,11 +303,10 @@ export class Fleet {
   }
 
   /**
-   * @param {!Array<!Invader>} alive The invaders still alive.
    * @return {number} Fraction of the formation still alive, from 0 to 1.
    * @private
    */
-  getStrength_(alive) {
-    return alive.length / this.invaders.length;
+  getStrength_() {
+    return this.getAlive().length / this.invaders.length;
   }
 }

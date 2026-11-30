@@ -72,9 +72,9 @@ export class Bunker {
    * @param {number} x Horizontal position of the impact.
    * @param {number} y Vertical position of the impact.
    * @param {number} radius Blast radius, in cells.
-   * @param {function(): number=} random Returns a number in [0, 1).
+   * @param {function(): number} random Returns a number in [0, 1).
    */
-  damage(x, y, radius, random = Math.random) {
+  damage(x, y, radius, random) {
     const centerRow = Math.round((y - this.y) / BUNKER_CELL_SIZE);
     const centerColumn = Math.round((x - this.x) / BUNKER_CELL_SIZE);
     for (let dRow = -radius; dRow <= radius; dRow++) {

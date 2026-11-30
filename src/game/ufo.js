@@ -39,10 +39,10 @@ const NEXT_PASS_DELAY_MIN = 18;
 const NEXT_PASS_DELAY_MAX = 32;
 
 /**
- * @param {function(): number=} random Returns a number in [0, 1].
+ * @param {function(): number} random Returns a number in [0, 1].
  * @return {number} Points for shooting down the saucer.
  */
-export function pickUfoPoints(random = Math.random) {
+export function pickUfoPoints(random) {
   return randomItem(UFO_POINTS, random);
 }
 
@@ -115,8 +115,12 @@ export class Ufo {
 
 /** Sends a saucer across the screen at random intervals. */
 export class UfoSpawner {
-  /** Schedules the first pass of a wave. */
-  constructor() {
+  /**
+   * Schedules the first pass of a wave.
+   * @param {function(): number} random Returns a number in [0, 1). Decides the
+   *     timing of each pass and the direction it flies in.
+   */
+  constructor(random) {
     /**
      * The saucer on screen, if any.
      * @type {?Ufo}
@@ -127,7 +131,11 @@ export class UfoSpawner {
      * Seconds until the next pass.
      * @private {number}
      */
-    this.timer_ = randomBetween(FIRST_PASS_DELAY_MIN, FIRST_PASS_DELAY_MAX);
+    this.timer_ =
+        randomBetween(FIRST_PASS_DELAY_MIN, FIRST_PASS_DELAY_MAX, random);
+
+    /** @private @const {function(): number} */
+    this.random_ = random;
   }
 
   /**
@@ -138,7 +146,9 @@ export class UfoSpawner {
    */
   update(dt) {
     this.timer_ -= dt;
-    if (!this.ufo && this.timer_ <= 0) this.ufo = new Ufo(Math.random() < 0.5);
+    if (!this.ufo && this.timer_ <= 0) {
+      this.ufo = new Ufo(this.random_() < 0.5);
+    }
     if (!this.ufo) return false;
     const blipped = this.ufo.move(dt);
     if (this.ufo.isGone()) this.remove();
@@ -148,6 +158,7 @@ export class UfoSpawner {
   /** Takes the saucer off the screen and schedules the next pass. */
   remove() {
     this.ufo = null;
-    this.timer_ = randomBetween(NEXT_PASS_DELAY_MIN, NEXT_PASS_DELAY_MAX);
+    this.timer_ =
+        randomBetween(NEXT_PASS_DELAY_MIN, NEXT_PASS_DELAY_MAX, this.random_);
   }
 }
