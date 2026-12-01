@@ -121,8 +121,8 @@ pixlbugs/
 The code follows the
 [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html).
 Dependencies only point one way: `main.js` uses everything, `render/` reads
-`game/`, and `game/` never touches the canvas, so the rules can be tested in
-Node.
+`game/` through a read-only `GameView` (the type checker rejects a write), and
+`game/` never touches the canvas, so the rules can be tested in Node.
 
 ## Development
 

@@ -4,13 +4,14 @@
  */
 
 import {Bunker, BUNKER_CELL_SIZE} from '../game/bunkers.js';
-import {Game} from '../game/game.js';
 import {Player} from '../game/player.js';
 
 import {isBlinkOn} from './blink.js';
 import {Align, drawText} from './font.js';
 import {Color} from './palette.js';
 import {Sprites} from './sprites.js';
+
+/** @typedef {import('../game/game.js').GameView} GameView */
 
 /** Seconds each frame of the fleet's animation shows. */
 const INVADER_FRAME_TIME = 0.4;
@@ -64,7 +65,7 @@ export const ShipLook = Object.freeze({
 /**
  * Draws everything in the playfield.
  * @param {!CanvasRenderingContext2D} context
- * @param {!Game} game
+ * @param {!GameView} game
  * @param {!Sprites} sprites
  * @param {!ShipLook} ship How to show the ship.
  */

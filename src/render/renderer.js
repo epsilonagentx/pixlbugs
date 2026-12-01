@@ -4,7 +4,6 @@
  */
 
 import {PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH} from '../config.js';
-import {Game} from '../game/game.js';
 
 import {drawBottomBar, drawTopBar} from './hud.js';
 import {Color} from './palette.js';
@@ -13,6 +12,8 @@ import {drawPlayfield} from './playfield.js';
 import {Sprites} from './sprites.js';
 import {createStarfield} from './starfield.js';
 import {drawTitleScreen} from './title_screen.js';
+
+/** @typedef {import('../game/game.js').GameView} GameView */
 
 /** Draws the game onto a canvas. */
 export class Renderer {
@@ -30,7 +31,7 @@ export class Renderer {
 
   /**
    * Draws one frame.
-   * @param {!Game} game
+   * @param {!GameView} game
    * @param {boolean} muted Whether to show the mute indicator.
    */
   render(game, muted) {

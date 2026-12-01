@@ -4,13 +4,14 @@
  */
 
 import {GROUND_Y, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH} from '../config.js';
-import {Game} from '../game/game.js';
 import {Control, labelFor} from '../input/bindings.js';
 
 import {isBlinkOn} from './blink.js';
 import {Align, drawText} from './font.js';
 import {formatScore} from './hud.js';
 import {Color} from './palette.js';
+
+/** @typedef {import('../game/game.js').GameView} GameView */
 
 /** Horizontal center of the playfield, where every overlay is centered. */
 const CENTER_X = PLAYFIELD_WIDTH / 2;
@@ -28,7 +29,7 @@ const RESUME_PROMPT = `PRESS ${labelFor(Control.PAUSE)} OR ` +
 /**
  * Announces the wave just cleared and the next one.
  * @param {!CanvasRenderingContext2D} context
- * @param {!Game} game
+ * @param {!GameView} game
  */
 export function drawWaveCleared(context, game) {
   const wave = game.wave;
@@ -44,7 +45,7 @@ export function drawWaveCleared(context, game) {
  * Draws the game-over message just above the ground line, and the final score
  * and a blinking prompt below it.
  * @param {!CanvasRenderingContext2D} context
- * @param {!Game} game
+ * @param {!GameView} game
  */
 export function drawGameOver(context, game) {
   drawText(
