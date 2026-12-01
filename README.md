@@ -114,7 +114,8 @@ pixlbugs/
     ├── commands.test.js    What the keys, buttons and taps do in each phase
     ├── bindings.test.js    The key table, the page's buttons and the on-screen labels
     ├── keyboard.test.js    Which controls keys and buttons hold
-    ├── touch.test.js       What the on-screen buttons hold and release
+    ├── controls.test.js    What key presses, losing focus and a hidden tab do
+    ├── touch.test.js       What screen taps and the on-screen buttons do
     └── server.test.js      What server.js serves and refuses
 ```
 
