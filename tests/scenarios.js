@@ -17,12 +17,20 @@ const keyboard = new Keyboard();
 /** How many hits it takes to end any game, at most, with a safety margin. */
 const MAX_HITS = 10;
 
+/** How many 0.1 s frames spawn protection can last, with a safety margin. */
+const MAX_PROTECTION_FRAMES = 100;
+
 /**
  * Runs frames until the ship's spawn protection runs out.
  * @param {!Game} game
  */
 export function waitOutProtection(game) {
-  while (game.player.isProtected()) game.update(0.1, keyboard);
+  for (let frames = 0; game.player.isProtected(); frames++) {
+    if (frames >= MAX_PROTECTION_FRAMES) {
+      throw new Error('The ship stayed protected');
+    }
+    game.update(0.1, keyboard);
+  }
 }
 
 /**
