@@ -139,28 +139,33 @@ export class Game {
      */
     this.gameOverMessage = 'GAME OVER';
 
-    // The title screen shows a fresh wave behind it, so build one now.
+    // The wave's fields are declared here and filled by setupWave_. Nothing
+    // draws a wave on the title screen, but one is built now so the fleet and
+    // the rest are never missing. start() builds the wave again, so this first
+    // one, and the saucer delay it draws, are thrown away.
 
     /** @type {!Player} */
-    this.player = new Player();
+    this.player;
 
     /** @type {!Fleet} */
-    this.fleet = new Fleet(FLEET_TOP, this.random_);
+    this.fleet;
 
     /** @type {!Array<!Bunker>} */
-    this.bunkers = createBunkers(BUNKER_TOP, BUNKER_LEFTS);
+    this.bunkers;
 
     /** @type {!Array<!Bullet>} */
-    this.playerBullets = [];
+    this.playerBullets;
 
     /** @type {!Array<!Bullet>} */
-    this.invaderBullets = [];
+    this.invaderBullets;
 
     /** @type {!Array<!ScorePopup>} */
-    this.popups = [];
+    this.popups;
 
     /** @type {!UfoSpawner} */
-    this.ufoSpawner = new UfoSpawner(this.random_);
+    this.ufoSpawner;
+
+    this.setupWave_();
 
     /**
      * Seconds until the next wave starts, while the banner shows.
@@ -551,8 +556,10 @@ export class Game {
   }
 
   /**
-   * Resets the ship, the fleet, the bunkers and everything in flight for a
-   * new wave.
+   * Builds a wave from nothing: a new ship, fleet and bunkers, and no bullets,
+   * floating scores or saucer. The one place that lists what a wave holds, for
+   * the first wave, the first wave of each game and every wave after it. The
+   * score, the lives and the wave number belong to the game, not the wave.
    * @private
    */
   setupWave_() {
