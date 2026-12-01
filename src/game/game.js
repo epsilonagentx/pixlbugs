@@ -473,10 +473,11 @@ export class Game {
     this.phase = Phase.GAME_OVER;
     this.gameOverMessage = message;
     // Nothing moves on the game-over screen, so clear whatever would be left
-    // frozen on it.
+    // frozen on it: the bullets, the floating scores and the saucer.
     this.playerBullets = [];
     this.invaderBullets = [];
     this.popups = [];
+    this.ufoSpawner.remove();
     this.highScore = Math.max(this.highScore, this.score);
     this.scores_.save(this.highScore);
     this.sounds_.gameOver();

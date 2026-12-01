@@ -4,7 +4,7 @@
  */
 
 import {Bunker, BUNKER_CELL_SIZE} from '../game/bunkers.js';
-import {Game, Phase} from '../game/game.js';
+import {Game} from '../game/game.js';
 import {Player} from '../game/player.js';
 
 import {isBlinkOn} from './blink.js';
@@ -49,12 +49,26 @@ const EXPLOSION_ANGLE_OFFSET = 0.3;
 const EXPLOSION_LINE_WIDTH = 3;
 
 /**
+ * How the playfield shows the ship.
+ * @enum {string}
+ */
+export const ShipLook = Object.freeze({
+  /** Not drawn at all. */
+  HIDDEN: 'hidden',
+  /** Drawn solid, even while it is protected. The clock has stopped. */
+  STEADY: 'steady',
+  /** Drawn as usual: blinking while protected, or exploding. */
+  NORMAL: 'normal',
+});
+
+/**
  * Draws everything in the playfield.
  * @param {!CanvasRenderingContext2D} context
  * @param {!Game} game
  * @param {!Sprites} sprites
+ * @param {!ShipLook} ship How to show the ship.
  */
-export function drawPlayfield(context, game, sprites) {
+export function drawPlayfield(context, game, sprites, ship) {
   for (const bunker of game.bunkers) {
     drawBunker(context, bunker);
   }
@@ -81,11 +95,9 @@ export function drawPlayfield(context, game, sprites) {
     context.drawImage(bulletFrame, bullet.x, bullet.y);
   }
 
-  if (game.phase === Phase.PLAYING || game.phase === Phase.WAVE_CLEARED ||
-      game.phase === Phase.PAUSED) {
-    // The clock has stopped while paused, so a blink would stick on or off.
+  if (ship !== ShipLook.HIDDEN) {
     drawPlayer(
-        context, game.player, sprites, game.time, game.phase !== Phase.PAUSED);
+        context, game.player, sprites, game.time, ship === ShipLook.NORMAL);
   }
 
   for (const popup of game.popups) {
@@ -121,7 +133,8 @@ function drawBunker(context, bunker) {
  * @param {!Player} player
  * @param {!Sprites} sprites
  * @param {number} time Seconds on the game clock.
- * @param {boolean} blinking Whether a protected ship blinks.
+ * @param {boolean} blinking Whether a protected ship blinks. It must not while
+ *     the clock is stopped, or the blink would stick on or off.
  */
 function drawPlayer(context, player, sprites, time, blinking) {
   if (player.isExploding()) {

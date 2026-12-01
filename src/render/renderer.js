@@ -1,14 +1,14 @@
 /**
- * @fileoverview Draws a whole frame: background, HUD, the title screen or the
- * playfield, and any overlay.
+ * @fileoverview Draws a whole frame: background, top bar, then whichever layers
+ * the phase shows (see phase_layers.js).
  */
 
 import {PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH} from '../config.js';
-import {Game, Phase} from '../game/game.js';
+import {Game} from '../game/game.js';
 
 import {drawBottomBar, drawTopBar} from './hud.js';
-import {drawOverlay} from './overlays.js';
 import {Color} from './palette.js';
+import {layersFor} from './phase_layers.js';
 import {drawPlayfield} from './playfield.js';
 import {Sprites} from './sprites.js';
 import {createStarfield} from './starfield.js';
@@ -40,13 +40,12 @@ export class Renderer {
     context.drawImage(this.starfield_, 0, 0);
     drawTopBar(context, game, muted);
 
-    if (game.phase === Phase.TITLE) {
-      drawTitleScreen(context, this.sprites_, game.time);
-      return;
+    const layers = layersFor(game.phase);
+    if (layers.title) drawTitleScreen(context, this.sprites_, game.time);
+    if (layers.playfield) {
+      drawPlayfield(context, game, this.sprites_, layers.ship);
     }
-
-    drawPlayfield(context, game, this.sprites_);
-    drawBottomBar(context, game, this.sprites_);
-    drawOverlay(context, game);
+    if (layers.bottomBar) drawBottomBar(context, game, this.sprites_);
+    if (layers.overlay) layers.overlay(context, game);
   }
 }

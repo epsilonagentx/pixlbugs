@@ -4,7 +4,7 @@
  */
 
 import {GROUND_Y, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH} from '../config.js';
-import {Game, Phase} from '../game/game.js';
+import {Game} from '../game/game.js';
 import {Control, labelFor} from '../input/bindings.js';
 
 import {isBlinkOn} from './blink.js';
@@ -26,32 +26,12 @@ const RESUME_PROMPT = `PRESS ${labelFor(Control.PAUSE)} OR ` +
     `${labelFor(Control.PRIMARY)} OR TAP TO RESUME`;
 
 /**
- * Draws the overlay for the current phase, if it has one.
+ * Announces the wave just cleared and the next one.
  * @param {!CanvasRenderingContext2D} context
  * @param {!Game} game
  */
-export function drawOverlay(context, game) {
-  switch (game.phase) {
-    case Phase.WAVE_CLEARED:
-      drawWaveCleared(context, game.wave);
-      break;
-    case Phase.GAME_OVER:
-      drawGameOver(context, game);
-      break;
-    case Phase.PAUSED:
-      drawPaused(context);
-      break;
-    default:
-      // Nothing covers the playfield during play.
-      break;
-  }
-}
-
-/**
- * @param {!CanvasRenderingContext2D} context
- * @param {number} wave The wave just cleared.
- */
-function drawWaveCleared(context, wave) {
+export function drawWaveCleared(context, game) {
+  const wave = game.wave;
   drawText(
       context, `WAVE ${wave} CLEARED`, CENTER_X, 270, 4, Color.GREEN,
       Align.CENTER);
@@ -66,7 +46,7 @@ function drawWaveCleared(context, wave) {
  * @param {!CanvasRenderingContext2D} context
  * @param {!Game} game
  */
-function drawGameOver(context, game) {
+export function drawGameOver(context, game) {
   drawText(
       context, game.gameOverMessage, CENTER_X, GROUND_Y - 20, 4, Color.RED,
       Align.CENTER);
@@ -84,7 +64,7 @@ function drawGameOver(context, game) {
  * Dims the playfield and shows how to resume.
  * @param {!CanvasRenderingContext2D} context
  */
-function drawPaused(context) {
+export function drawPaused(context) {
   context.fillStyle = Color.SHADE;
   context.fillRect(0, 0, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT);
   drawText(context, 'PAUSED', CENTER_X, 270, 5, Color.WHITE, Align.CENTER);
