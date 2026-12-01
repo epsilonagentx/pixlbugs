@@ -14,13 +14,15 @@ const SCROLL_KEYS =
 
 /**
  * Starts listening for input.
+ * @param {!Window} win The page's window: it hears keys and losing focus.
+ * @param {!Document} doc The page's document: it says when the tab is hidden.
  * @param {!HTMLCanvasElement} canvas The game's canvas; a click unlocks audio.
  * @param {!Game} game The game that commands are sent to.
  * @param {!Keyboard} keyboard Receives every key press and release.
  * @param {!SoundEffects} sounds Unlocked by the first gesture; M mutes it.
  */
-export function attachControls(canvas, game, keyboard, sounds) {
-  window.addEventListener('keydown', (event) => {
+export function attachControls(win, doc, canvas, game, keyboard, sounds) {
+  win.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
     if (SCROLL_KEYS.includes(key)) event.preventDefault();
     if (!event.repeat) sounds.unlock();
@@ -29,7 +31,7 @@ export function attachControls(canvas, game, keyboard, sounds) {
     if (control && !event.repeat) runCommand(control, game, sounds);
   });
 
-  window.addEventListener('keyup', (event) => {
+  win.addEventListener('keyup', (event) => {
     keyboard.release(event.key.toLowerCase());
   });
 
@@ -37,9 +39,9 @@ export function attachControls(canvas, game, keyboard, sounds) {
     keyboard.releaseAll();
     game.pause();
   };
-  window.addEventListener('blur', releaseAndPause);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) releaseAndPause();
+  win.addEventListener('blur', releaseAndPause);
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.hidden) releaseAndPause();
   });
 
   canvas.addEventListener('pointerdown', () => {

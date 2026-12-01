@@ -30,7 +30,7 @@ function main() {
   const game =
       new Game(sounds, Math.random, {load: loadHighScore, save: saveHighScore});
   const renderer = new Renderer(canvas.getContext('2d'));
-  attachControls(canvas, game, keyboard, sounds);
+  attachControls(window, document, canvas, game, keyboard, sounds);
   const buttons = /** @type {!Array<!HTMLElement>} */ (
       Array.from(document.querySelectorAll('[data-control]')));
   attachTouchControls(canvas, buttons, game, keyboard, sounds);
