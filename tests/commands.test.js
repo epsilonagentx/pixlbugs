@@ -1,12 +1,15 @@
 /**
  * @fileoverview Unit tests for the commands the keys and on-screen buttons send
  * to the game. A screen tap calls the same primaryAction that Enter does.
+ * Keys reach runCommand as controls; see bindings.test.js for which key is
+ * which control.
  */
 
 import * as assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {Game, Phase} from '../src/game/game.js';
+import {Control, controlForKey} from '../src/input/bindings.js';
 import {runCommand} from '../src/input/controls.js';
 
 import {memoryScores, silentSounds} from './fakes.js';
@@ -87,7 +90,7 @@ test('pressFire does nothing outside the title screen', () => {
 test('Enter starts a game from the title screen', () => {
   const game = createQuietGame();
 
-  runCommand('enter', game, /** @type {?} */ ({}));
+  runCommand(controlForKey('enter'), game, /** @type {?} */ ({}));
 
   assert.equal(game.phase, Phase.PLAYING);
 });
@@ -97,7 +100,7 @@ test('Enter resumes a paused game', () => {
   game.start();
   game.pause();
 
-  runCommand('enter', game, /** @type {?} */ ({}));
+  runCommand(controlForKey('enter'), game, /** @type {?} */ ({}));
 
   assert.equal(game.phase, Phase.PLAYING);
 });
@@ -105,7 +108,7 @@ test('Enter resumes a paused game', () => {
 test('the fire button starts a game from the title screen', () => {
   const game = createQuietGame();
 
-  runCommand(' ', game, /** @type {?} */ ({}));
+  runCommand(Control.FIRE, game, /** @type {?} */ ({}));
 
   assert.equal(game.phase, Phase.PLAYING);
 });
@@ -114,10 +117,10 @@ test('the pause button pauses and resumes', () => {
   const game = createQuietGame();
   game.start();
 
-  runCommand('p', game, /** @type {?} */ ({}));
+  runCommand(Control.PAUSE, game, /** @type {?} */ ({}));
   assert.equal(game.phase, Phase.PAUSED);
 
-  runCommand('p', game, /** @type {?} */ ({}));
+  runCommand(Control.PAUSE, game, /** @type {?} */ ({}));
   assert.equal(game.phase, Phase.PLAYING);
 });
 
@@ -125,7 +128,7 @@ test('the sound button toggles the mute', () => {
   let toggles = 0;
   const sounds = {toggleMute: () => toggles++};
 
-  runCommand('m', createQuietGame(), /** @type {?} */ (sounds));
+  runCommand(Control.MUTE, createQuietGame(), /** @type {?} */ (sounds));
 
   assert.equal(toggles, 1);
 });

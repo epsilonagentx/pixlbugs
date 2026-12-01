@@ -5,6 +5,7 @@
 
 import {PLAYFIELD_WIDTH} from '../config.js';
 import {INVADER_POINTS, InvaderType} from '../game/invaders.js';
+import {Control, labelFor} from '../input/bindings.js';
 
 import {isBlinkOn} from './blink.js';
 import {Align, drawText} from './font.js';
@@ -47,6 +48,14 @@ const LABEL_OFFSET_Y = 14;
 /** Y position of the blinking start prompt. */
 const START_PROMPT_Y = 448;
 
+/** What the title screen asks the player to press. */
+const START_PROMPT = `PRESS ${labelFor(Control.PRIMARY)} OR TAP TO START`;
+
+/** The controls line. Left and right share a label, so it appears once. */
+const CONTROLS_LINE = `${labelFor(Control.LEFT)} MOVE   ` +
+    `${labelFor(Control.FIRE)} FIRE   ${labelFor(Control.PAUSE)} PAUSE   ` +
+    `${labelFor(Control.MUTE)} MUTE`;
+
 /** Y position of the controls line. */
 const CONTROLS_Y = 508;
 
@@ -78,12 +87,11 @@ export function drawTitleScreen(context, sprites, time) {
 
   if (isBlinkOn(time, PROMPT_BLINK_RATE)) {
     drawText(
-        context, 'PRESS ENTER OR TAP TO START', center, START_PROMPT_Y, 4,
-        Color.GREEN, Align.CENTER);
+        context, START_PROMPT, center, START_PROMPT_Y, 4, Color.GREEN,
+        Align.CENTER);
   }
   drawText(
-      context, 'ARROWS MOVE   SPACE FIRE   P PAUSE   M MUTE', center,
-      CONTROLS_Y, 2, Color.DIM, Align.CENTER);
+      context, CONTROLS_LINE, center, CONTROLS_Y, 2, Color.DIM, Align.CENTER);
 }
 
 /**

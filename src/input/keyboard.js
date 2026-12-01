@@ -1,26 +1,11 @@
 /**
- * @fileoverview Tracks which keys are held down and maps them to the actions
- * the player can hold: steering and firing.
+ * @fileoverview Tracks which keys and on-screen buttons are held down, and
+ * answers which controls that makes held.
  */
 
-/**
- * Actions the player performs by holding a key.
- * @enum {string}
- */
-export const Action = {
-  LEFT: 'left',
-  RIGHT: 'right',
-  FIRE: 'fire',
-};
+import {Control, keysFor} from './bindings.js';
 
-/** Keys bound to each action, as lowercase KeyboardEvent.key values. */
-const KEY_BINDINGS = Object.freeze({
-  [Action.LEFT]: Object.freeze(['arrowleft', 'a']),
-  [Action.RIGHT]: Object.freeze(['arrowright', 'd']),
-  [Action.FIRE]: Object.freeze([' ']),
-});
-
-/** The set of keys currently held down. */
+/** The keys and buttons currently held down. */
 export class Keyboard {
   constructor() {
     /**
@@ -28,6 +13,12 @@ export class Keyboard {
      * @private @const {!Set<string>}
      */
     this.held_ = new Set();
+
+    /**
+     * Controls held by an on-screen button instead of by a key.
+     * @private @const {!Set<!Control>}
+     */
+    this.heldControls_ = new Set();
   }
 
   /** @param {string} key Lowercase key that went down. */
@@ -40,19 +31,32 @@ export class Keyboard {
     this.held_.delete(key);
   }
 
-  /**
-   * Forgets every held key. Call this when the page loses focus, because the
-   * key-up events will go elsewhere.
-   */
-  releaseAll() {
-    this.held_.clear();
+  /** @param {!Control} control A control an on-screen button now holds. */
+  holdControl(control) {
+    this.heldControls_.add(control);
+  }
+
+  /** @param {!Control} control A control an on-screen button let go of. */
+  releaseControl(control) {
+    this.heldControls_.delete(control);
   }
 
   /**
-   * @param {!Action} action
-   * @return {boolean} Whether any key bound to the action is held.
+   * Forgets every held key and button. Call this when the page loses focus,
+   * because the key-up events will go elsewhere.
    */
-  isHeld(action) {
-    return KEY_BINDINGS[action].some((key) => this.held_.has(key));
+  releaseAll() {
+    this.held_.clear();
+    this.heldControls_.clear();
+  }
+
+  /**
+   * @param {!Control} control
+   * @return {boolean} Whether a key bound to the control, or a button for it,
+   *     is held.
+   */
+  isHeld(control) {
+    return this.heldControls_.has(control) ||
+        keysFor(control).some((key) => this.held_.has(key));
   }
 }

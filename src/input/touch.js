@@ -1,12 +1,13 @@
 /**
  * @fileoverview Touch input. Tapping the screen starts, resumes or leaves the
- * game, and the on-screen buttons act as the keys that steer, fire, pause and
- * mute, so a phone can play everything a keyboard can.
+ * game, and the on-screen buttons act as the controls that steer, fire, pause
+ * and mute, so a phone can play everything a keyboard can.
  */
 
 import {SoundEffects} from '../audio/sound_effects.js';
 import {Game} from '../game/game.js';
 
+import {Control} from './bindings.js';
 import {runCommand} from './controls.js';
 import {Keyboard} from './keyboard.js';
 
@@ -18,9 +19,9 @@ const HELD_CLASS = 'held';
  * @param {!HTMLCanvasElement} canvas The game's canvas; a tap on it is a
  *     screen tap.
  * @param {!Array<!HTMLElement>} buttons The on-screen buttons. Each names the
- *     key it stands in for in its `data-key` attribute.
+ *     control it stands in for in its `data-control` attribute.
  * @param {!Game} game The game that commands are sent to.
- * @param {!Keyboard} keyboard Holds the keys the buttons stand in for.
+ * @param {!Keyboard} keyboard Holds the controls the buttons stand in for.
  * @param {!SoundEffects} sounds Unlocked by the first tap.
  */
 export function attachTouchControls(canvas, buttons, game, keyboard, sounds) {
@@ -37,14 +38,19 @@ export function attachTouchControls(canvas, buttons, game, keyboard, sounds) {
 }
 
 /**
- * Makes a button press and release the key named in its `data-key`.
+ * Makes a button press and release the control named in its `data-control`.
+ * Throws if the name is not a control, so a typo in the page shows up at
+ * startup instead of as a button that does nothing.
  * @param {!HTMLElement} button
  * @param {!Game} game
  * @param {!Keyboard} keyboard
  * @param {!SoundEffects} sounds
  */
 function attachButton(button, game, keyboard, sounds) {
-  const key = button.dataset.key;
+  const control = button.dataset.control;
+  if (!Object.values(Control).includes(control)) {
+    throw new Error(`Button names an unknown control: "${control}"`);
+  }
 
   button.addEventListener('pointerdown', (event) => {
     event.preventDefault();
@@ -52,13 +58,13 @@ function attachButton(button, game, keyboard, sounds) {
     button.setPointerCapture(event.pointerId);
     button.classList.add(HELD_CLASS);
     sounds.unlock();
-    keyboard.press(key);
-    runCommand(key, game, sounds);
+    keyboard.holdControl(control);
+    runCommand(control, game, sounds);
   });
 
   const release = () => {
     button.classList.remove(HELD_CLASS);
-    keyboard.release(key);
+    keyboard.releaseControl(control);
   };
   button.addEventListener('pointerup', () => {
     sounds.unlock();

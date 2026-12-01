@@ -32,7 +32,7 @@ function main() {
   const renderer = new Renderer(canvas.getContext('2d'));
   attachControls(canvas, game, keyboard, sounds);
   const buttons = /** @type {!Array<!HTMLElement>} */ (
-      Array.from(document.querySelectorAll('[data-key]')));
+      Array.from(document.querySelectorAll('[data-control]')));
   attachTouchControls(canvas, buttons, game, keyboard, sounds);
 
   let lastTime = performance.now();

@@ -5,7 +5,8 @@
 
 import {SoundEffects} from '../audio/sound_effects.js';
 import {GROUND_Y, PLAYFIELD_HEIGHT} from '../config.js';
-import {Action, Keyboard} from '../input/keyboard.js';
+import {Control} from '../input/bindings.js';
+import {Keyboard} from '../input/keyboard.js';
 
 import {Bullet} from './bullet.js';
 import {Bunker, createBunkers} from './bunkers.js';
@@ -252,10 +253,10 @@ export class Game {
       return false;
     }
 
-    const direction = Number(keyboard.isHeld(Action.RIGHT)) -
-        Number(keyboard.isHeld(Action.LEFT));
+    const direction = Number(keyboard.isHeld(Control.RIGHT)) -
+        Number(keyboard.isHeld(Control.LEFT));
     this.player.update(dt, direction);
-    if (keyboard.isHeld(Action.FIRE) &&
+    if (keyboard.isHeld(Control.FIRE) &&
         this.player.canFire(this.playerBullets.length)) {
       this.playerBullets.push(...this.player.fire());
       this.sounds_.shoot();
