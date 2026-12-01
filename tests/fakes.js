@@ -1,8 +1,8 @@
 /**
  * @fileoverview Test doubles for what the game is given from outside: the
- * source of random numbers, the saved high score, the sounds, and the parts of
- * the page that send input. Shared by the test files. Not a test file itself,
- * so `node --test` does not run it.
+ * source of random numbers, the saved high score, the saved mute setting, the
+ * sounds, and the parts of the page that send input. Shared by the test files.
+ * Not a test file itself, so `node --test` does not run it.
  */
 
 /**
@@ -37,6 +37,29 @@ export function memoryScores(initial = 0) {
     save: (score) => {
       stored = score;
       saved.push(score);
+    },
+    saved,
+  };
+}
+
+/**
+ * @param {boolean=} initial Whether the sound was muted when the page last
+ *     closed.
+ * @return {{
+ *   load: function(): boolean,
+ *   save: function(boolean),
+ *   saved: !Array<boolean>,
+ * }} A mute store kept in memory. `saved` lists every setting that was saved,
+ *     in order.
+ */
+export function memoryMute(initial = false) {
+  let stored = initial;
+  const saved = [];
+  return {
+    load: () => stored,
+    save: (muted) => {
+      stored = muted;
+      saved.push(muted);
     },
     saved,
   };

@@ -1,9 +1,8 @@
 /**
  * @fileoverview The game's sound effects, built from synthesized notes and
- * noise. Also remembers whether the player muted the sound.
+ * noise. Also remembers whether the player muted the sound, in a store it is
+ * given.
  */
-
-import {loadMuted, saveMuted} from '../storage.js';
 
 import {Synth} from './synth.js';
 
@@ -18,10 +17,18 @@ const GAME_OVER_NOTES = Object.freeze([440, 392, 330, 262, 196]);
 
 /** Plays the sound for each game event. */
 export class SoundEffects {
-  /** Restores the mute setting from the last visit. */
-  constructor() {
+  /**
+   * Restores the mute setting from the last visit.
+   * @param {{load: function(): boolean, save: function(boolean): void}} store
+   *     Where the setting is kept: `load` says whether the sound was muted
+   *     last time, and `save` is told each new choice.
+   */
+  constructor(store) {
+    /** @private @const */
+    this.store_ = store;
+
     /** @private @const {!Synth} */
-    this.synth_ = new Synth(loadMuted());
+    this.synth_ = new Synth(store.load());
   }
 
   /** Starts audio. Browsers allow this only from a user gesture. */
@@ -38,7 +45,7 @@ export class SoundEffects {
   toggleMute() {
     const muted = !this.synth_.isMuted();
     this.synth_.setMuted(muted);
-    saveMuted(muted);
+    this.store_.save(muted);
     if (!muted) this.synth_.tone(660, 0.06, 0.08);
   }
 

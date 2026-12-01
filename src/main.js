@@ -10,7 +10,7 @@ import {attachControls} from './input/controls.js';
 import {Keyboard} from './input/keyboard.js';
 import {attachTouchControls} from './input/touch.js';
 import {Renderer} from './render/renderer.js';
-import {loadHighScore, saveHighScore} from './storage.js';
+import {loadHighScore, loadMuted, saveHighScore, saveMuted} from './storage.js';
 
 /**
  * Longest time step the game takes in one frame, in seconds. After a stall,
@@ -25,7 +25,7 @@ function main() {
   canvas.width = PLAYFIELD_WIDTH;
   canvas.height = PLAYFIELD_HEIGHT;
 
-  const sounds = new SoundEffects();
+  const sounds = new SoundEffects({load: loadMuted, save: saveMuted});
   const keyboard = new Keyboard();
   const game =
       new Game(sounds, Math.random, {load: loadHighScore, save: saveHighScore});
