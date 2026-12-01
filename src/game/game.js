@@ -357,7 +357,9 @@ export class Game {
 
   /**
    * Moves every bullet, resolves what each one hits, and removes bullets that
-   * hit something or left the playfield.
+   * hit something or left the playfield. A bullet that hits something is used
+   * up, and this is the only place that marks one used up: the rules below
+   * only say whether a bullet hit, and do what the hit causes.
    * @param {number} dt Seconds since the last frame.
    * @private
    */
@@ -365,25 +367,26 @@ export class Game {
     for (const bullet of this.playerBullets) {
       bullet.move(dt);
     }
-    this.shootUfo_();
-    this.shootInvaders_();
+    // A player bullet hits the first of these it touches: the saucer, an
+    // invader, a bunker.
     for (const bullet of this.playerBullets) {
-      if (!bullet.spent) this.hitBunker_(bullet);
+      if (bullet.spent) continue;
+      if (this.shootUfo_(bullet) || this.shootInvader_(bullet) ||
+          this.hitBunker_(bullet)) {
+        bullet.spent = true;
+      }
     }
 
     for (const bullet of this.invaderBullets) {
       bullet.move(dt);
     }
-    // killPlayer_ replaces invaderBullets with an empty array. This loop keeps
-    // going over the old one, so later bullets can still chip the bunkers.
+    // An invader bullet hits a bunker, or else the ship. killPlayer_ replaces
+    // invaderBullets with an empty array. This loop keeps going over the old
+    // one, so later bullets can still chip the bunkers.
     for (const bullet of this.invaderBullets) {
       if (bullet.spent || bullet.y > PLAYFIELD_HEIGHT) continue;
-      this.hitBunker_(bullet);
-      if (!bullet.spent && this.player.isVulnerable() &&
-          this.player.overlaps(
-              bullet.x, bullet.y, bullet.width, bullet.height)) {
+      if (this.hitBunker_(bullet) || this.hitPlayer_(bullet)) {
         bullet.spent = true;
-        this.killPlayer_();
       }
     }
 
@@ -394,64 +397,82 @@ export class Game {
   }
 
   /**
-   * Checks the player's bullets against the saucer. At most one bullet can
-   * shoot it down.
+   * Shoots down the saucer if a player's bullet touches it. At most one bullet
+   * can, because the saucer is gone after the first.
+   * @param {!Bullet} bullet
+   * @return {boolean} Whether the bullet hit the saucer.
    * @private
    */
-  shootUfo_() {
+  shootUfo_(bullet) {
     const ufo = this.ufoSpawner.ufo;
-    if (!ufo) return;
-    const bullet = this.playerBullets.find(
-        (candidate) => !candidate.spent &&
-            ufo.overlaps(
-                candidate.x, candidate.y, candidate.width, candidate.height));
-    if (!bullet) return;
+    if (!ufo ||
+        !ufo.overlaps(bullet.x, bullet.y, bullet.width, bullet.height)) {
+      return false;
+    }
 
-    bullet.spent = true;
     const points = pickUfoPoints(this.random_);
     this.addScore_(points);
     this.popups.push(
         new ScorePopup(ufo.x + ufo.width / 2, ufo.y, points, UFO_POPUP_TIME));
     this.ufoSpawner.remove();
     this.sounds_.ufoHit();
+    return true;
   }
 
   /**
-   * Checks the player's bullets against the fleet. Each bullet destroys at
+   * Destroys the first invader a player's bullet touches. A bullet destroys at
    * most one invader.
+   * @param {!Bullet} bullet
+   * @return {boolean} Whether the bullet hit an invader.
    * @private
    */
-  shootInvaders_() {
-    for (const bullet of this.playerBullets) {
-      if (bullet.spent) continue;
-      const invader =
-          this.fleet.hit(bullet.x, bullet.y, bullet.width, bullet.height);
-      if (!invader) continue;
+  shootInvader_(bullet) {
+    const invader =
+        this.fleet.hit(bullet.x, bullet.y, bullet.width, bullet.height);
+    if (!invader) return false;
 
-      bullet.spent = true;
-      this.addScore_(invader.points);
-      this.popups.push(new ScorePopup(
-          invader.x + INVADER_WIDTH / 2, invader.y, invader.points,
-          INVADER_POPUP_TIME));
-      this.sounds_.invaderKilled();
-    }
+    this.addScore_(invader.points);
+    this.popups.push(new ScorePopup(
+        invader.x + INVADER_WIDTH / 2, invader.y, invader.points,
+        INVADER_POPUP_TIME));
+    this.sounds_.invaderKilled();
+    return true;
   }
 
   /**
-   * Stops a bullet at the first bunker it hits and blasts a hole where its
-   * tip struck.
+   * Blasts a hole in the first bunker a bullet touches, where its tip struck.
    * @param {!Bullet} bullet
+   * @return {boolean} Whether the bullet hit a bunker.
    * @private
    */
   hitBunker_(bullet) {
     const bunker = this.bunkers.find(
         (candidate) => candidate.overlaps(
             bullet.x, bullet.y, bullet.width, bullet.height));
-    if (!bunker) return;
-    bullet.spent = true;
+    if (!bunker) return false;
+
     bunker.damage(
         bullet.x + bullet.width / 2, bullet.getLeadingEdge(),
         BUNKER_BLAST_RADIUS, this.random_);
+    return true;
+  }
+
+  /**
+   * Costs the player a life if an invader's bullet touches a ship that can be
+   * hurt. A ship under spawn protection, or already blowing up, is missed.
+   * @param {!Bullet} bullet
+   * @return {boolean} Whether the bullet hit the ship.
+   * @private
+   */
+  hitPlayer_(bullet) {
+    if (!this.player.isVulnerable() ||
+        !this.player.overlaps(
+            bullet.x, bullet.y, bullet.width, bullet.height)) {
+      return false;
+    }
+
+    this.killPlayer_();
+    return true;
   }
 
   /**

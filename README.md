@@ -111,6 +111,7 @@ pixlbugs/
 │       └── touch.js        Screen taps and the on-screen buttons
 └── tests/
     ├── logic.test.js       Unit tests for bunkers, collisions, and wave layout
+    ├── bullet_hits.test.js What each bullet hits, and which hit wins
     ├── commands.test.js    What the keys, buttons and taps do in each phase
     ├── bindings.test.js    The key table, the page's buttons and the on-screen labels
     ├── keyboard.test.js    Which controls keys and buttons hold
