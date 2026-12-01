@@ -116,6 +116,8 @@ pixlbugs/
     ├── keyboard.test.js    Which controls keys and buttons hold
     ├── controls.test.js    What key presses, losing focus and a hidden tab do
     ├── touch.test.js       What screen taps and the on-screen buttons do
+    ├── sound_effects.test.js How the mute setting starts and is saved
+    ├── storage.test.js     What is kept in localStorage, and when it is blocked
     └── server.test.js      What server.js serves and refuses
 ```
 
