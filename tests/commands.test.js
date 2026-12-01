@@ -13,6 +13,7 @@ import {Control, controlForKey} from '../src/input/bindings.js';
 import {runCommand} from '../src/input/controls.js';
 
 import {memoryScores, silentSounds} from './fakes.js';
+import {clearWave, loseAllLives} from './scenarios.js';
 
 /**
  * @return {!Game} A game on the title screen whose sounds make no noise. Its
@@ -45,7 +46,9 @@ test('primaryAction resumes a paused game', () => {
 
 test('primaryAction leaves the game over screen for the title screen', () => {
   const game = createQuietGame();
-  game.phase = Phase.GAME_OVER;
+  game.start();
+  loseAllLives(game);
+  assert.equal(game.phase, Phase.GAME_OVER);
 
   game.primaryAction();
 
@@ -58,7 +61,8 @@ test('primaryAction does nothing during play or between waves', () => {
   game.primaryAction();
   assert.equal(game.phase, Phase.PLAYING);
 
-  game.phase = Phase.WAVE_CLEARED;
+  clearWave(game);
+  assert.equal(game.phase, Phase.WAVE_CLEARED);
   game.primaryAction();
   assert.equal(game.phase, Phase.WAVE_CLEARED);
 });
@@ -78,11 +82,15 @@ test('pressFire does nothing outside the title screen', () => {
   game.pressFire();
   assert.equal(game.phase, Phase.PAUSED);
 
-  game.phase = Phase.GAME_OVER;
+  game.togglePause();
+  loseAllLives(game);
+  assert.equal(game.phase, Phase.GAME_OVER);
   game.pressFire();
   assert.equal(game.phase, Phase.GAME_OVER);
 
-  game.phase = Phase.WAVE_CLEARED;
+  game.start();
+  clearWave(game);
+  assert.equal(game.phase, Phase.WAVE_CLEARED);
   game.pressFire();
   assert.equal(game.phase, Phase.WAVE_CLEARED);
 });

@@ -4,10 +4,12 @@
  * drawn in every phase, so they are not in it.
  */
 
-import {Game, Phase} from '../game/game.js';
+import {Phase} from '../game/game.js';
 
 import {drawGameOver, drawPaused, drawWaveCleared} from './overlays.js';
 import {ShipLook} from './playfield.js';
+
+/** @typedef {import('../game/game.js').GameView} GameView */
 
 /**
  * @typedef {{
@@ -15,7 +17,7 @@ import {ShipLook} from './playfield.js';
  *   playfield: boolean,
  *   ship: !ShipLook,
  *   bottomBar: boolean,
- *   overlay: ?function(!CanvasRenderingContext2D, !Game): void,
+ *   overlay: ?function(!CanvasRenderingContext2D, !GameView): void,
  * }}
  */
 let PhaseLayers;

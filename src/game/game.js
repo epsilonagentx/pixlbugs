@@ -27,6 +27,30 @@ export const Phase = {
   GAME_OVER: 'game-over',
 };
 
+/**
+ * What the drawing code may read from a Game. Every field is read-only and
+ * the lists cannot be changed, so a render function cannot alter the game by
+ * mistake: the type check fails. A Game is assignable to it, so renaming a
+ * field breaks the build instead of leaving the view out of date. The objects
+ * inside (the ship, the fleet, the saucer's spawner) are the real ones.
+ * @typedef {Readonly<{
+ *   phase: !Phase,
+ *   score: number,
+ *   highScore: number,
+ *   lives: number,
+ *   wave: number,
+ *   time: number,
+ *   gameOverMessage: string,
+ *   player: !Player,
+ *   fleet: !Fleet,
+ *   bunkers: !ReadonlyArray<!Bunker>,
+ *   playerBullets: !ReadonlyArray<!Bullet>,
+ *   invaderBullets: !ReadonlyArray<!Bullet>,
+ *   popups: !ReadonlyArray<!ScorePopup>,
+ *   ufoSpawner: !UfoSpawner,
+ * }>} GameView
+ */
+
 /** Lives at the start of a game. */
 const STARTING_LIVES = 3;
 
@@ -78,8 +102,12 @@ export class Game {
      */
     this.scores_ = scores;
 
-    /** @type {!Phase} */
-    this.phase = Phase.TITLE;
+    /**
+     * Which screen the game is on. Read through `phase`; only Game's own
+     * methods move it.
+     * @private {!Phase}
+     */
+    this.phase_ = Phase.TITLE;
 
     /** @type {number} */
     this.score = 0;
@@ -141,31 +169,40 @@ export class Game {
     this.waveClearedTimer_ = 0;
   }
 
+  /**
+   * Which screen the game is on. It has no setter: a phase is reached by
+   * playing, not by assigning.
+   * @return {!Phase}
+   */
+  get phase() {
+    return this.phase_;
+  }
+
   /** Starts a new game from wave 1. */
   start() {
     this.score = 0;
     this.lives = STARTING_LIVES;
     this.wave = 1;
     this.setupWave_();
-    this.phase = Phase.PLAYING;
+    this.phase_ = Phase.PLAYING;
   }
 
   /** Goes back to the title screen. */
   showTitle() {
-    this.phase = Phase.TITLE;
+    this.phase_ = Phase.TITLE;
   }
 
   /** Pauses a game in progress. Does nothing in other phases. */
   pause() {
-    if (this.phase === Phase.PLAYING) this.phase = Phase.PAUSED;
+    if (this.phase_ === Phase.PLAYING) this.phase_ = Phase.PAUSED;
   }
 
   /** Pauses a game in progress, or resumes a paused one. */
   togglePause() {
-    if (this.phase === Phase.PLAYING) {
-      this.phase = Phase.PAUSED;
-    } else if (this.phase === Phase.PAUSED) {
-      this.phase = Phase.PLAYING;
+    if (this.phase_ === Phase.PLAYING) {
+      this.phase_ = Phase.PAUSED;
+    } else if (this.phase_ === Phase.PAUSED) {
+      this.phase_ = Phase.PLAYING;
     }
   }
 
@@ -175,11 +212,11 @@ export class Game {
    * over. Does nothing during play or between waves.
    */
   primaryAction() {
-    if (this.phase === Phase.TITLE) {
+    if (this.phase_ === Phase.TITLE) {
       this.start();
-    } else if (this.phase === Phase.PAUSED) {
+    } else if (this.phase_ === Phase.PAUSED) {
       this.togglePause();
-    } else if (this.phase === Phase.GAME_OVER) {
+    } else if (this.phase_ === Phase.GAME_OVER) {
       this.showTitle();
     }
   }
@@ -190,7 +227,7 @@ export class Game {
    * the title screen.
    */
   pressFire() {
-    if (this.phase === Phase.TITLE) this.start();
+    if (this.phase_ === Phase.TITLE) this.start();
   }
 
   /**
@@ -200,8 +237,8 @@ export class Game {
    */
   update(dt, keyboard) {
     // The clock stops while paused, so every animation freezes with it.
-    if (this.phase !== Phase.PAUSED) this.time += dt;
-    switch (this.phase) {
+    if (this.phase_ !== Phase.PAUSED) this.time += dt;
+    switch (this.phase_) {
       case Phase.PLAYING:
         this.updatePlaying_(dt, keyboard);
         break;
@@ -212,7 +249,7 @@ export class Game {
         if (this.waveClearedTimer_ <= 0) {
           this.wave++;
           this.setupWave_();
-          this.phase = Phase.PLAYING;
+          this.phase_ = Phase.PLAYING;
         }
         break;
       default:
@@ -441,7 +478,7 @@ export class Game {
    * @private
    */
   clearWave_() {
-    this.phase = Phase.WAVE_CLEARED;
+    this.phase_ = Phase.WAVE_CLEARED;
     this.waveClearedTimer_ = WAVE_CLEARED_TIME;
     // Drop everything in flight so the banner is not drawn over frozen
     // bullets.
@@ -470,7 +507,7 @@ export class Game {
    * @private
    */
   endGame_(message) {
-    this.phase = Phase.GAME_OVER;
+    this.phase_ = Phase.GAME_OVER;
     this.gameOverMessage = message;
     // Nothing moves on the game-over screen, so clear whatever would be left
     // frozen on it: the bullets, the floating scores and the saucer.

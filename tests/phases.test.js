@@ -15,6 +15,7 @@ import {Ufo} from '../src/game/ufo.js';
 import {Keyboard} from '../src/input/keyboard.js';
 
 import {memoryScores, silentSounds} from './fakes.js';
+import {clearWave, hitShip, waitOutProtection} from './scenarios.js';
 
 const keyboard = new Keyboard();
 
@@ -25,31 +26,15 @@ function startedGame() {
   return game;
 }
 
-/** Runs frames until the ship's spawn protection runs out. */
-function waitOutProtection(game) {
-  while (game.player.isProtected()) game.update(0.1, keyboard);
-}
+test('the phase cannot be assigned from outside the game', () => {
+  const game = startedGame();
 
-/** Lands an invader bullet on the ship and runs one frame. */
-function hitShip(game) {
-  game.invaderBullets.push(
-      new Bullet(game.player.x + 2, game.player.y + 2, 2, 6, 100));
-  game.update(0, keyboard);
-}
+  assert.throws(() => {
+    game.phase = Phase.GAME_OVER;
+  }, TypeError);
 
-/**
- * Destroys every invader but one, then shoots that one, leaving the game in
- * the wave-cleared banner with the destroyed invader's popup still showing.
- */
-function clearWave(game) {
-  for (const invader of game.fleet.getAlive().slice(1)) {
-    invader.alive = false;
-  }
-  const last = game.fleet.getAlive()[0];
-  game.playerBullets.push(new Bullet(last.x + 2, last.y + 2, 2, 6, -700));
-  game.update(0, keyboard);
-  game.update(0.1, keyboard);
-}
+  assert.equal(game.phase, Phase.PLAYING);
+});
 
 test('pausing freezes the clock, the fleet and the bullets', () => {
   const game = startedGame();
