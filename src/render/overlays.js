@@ -5,6 +5,7 @@
 
 import {GROUND_Y, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH} from '../config.js';
 import {Game, Phase} from '../game/game.js';
+import {Control, labelFor} from '../input/bindings.js';
 
 import {isBlinkOn} from './blink.js';
 import {Align, drawText} from './font.js';
@@ -16,6 +17,13 @@ const CENTER_X = PLAYFIELD_WIDTH / 2;
 
 /** Times per second the "press enter" prompt blinks on or off. */
 const PROMPT_BLINK_RATE = 2;
+
+/** What the game over screen asks the player to press. */
+const RETRY_PROMPT = `PRESS ${labelFor(Control.PRIMARY)} OR TAP`;
+
+/** What the pause screen asks the player to press. Both keys resume. */
+const RESUME_PROMPT = `PRESS ${labelFor(Control.PAUSE)} OR ` +
+    `${labelFor(Control.PRIMARY)} OR TAP TO RESUME`;
 
 /**
  * Draws the overlay for the current phase, if it has one.
@@ -67,7 +75,7 @@ function drawGameOver(context, game) {
       GROUND_Y + 22, 2, Color.WHITE, Align.CENTER);
   if (isBlinkOn(game.time, PROMPT_BLINK_RATE)) {
     drawText(
-        context, 'PRESS ENTER OR TAP', CENTER_X, GROUND_Y + 38, 2, Color.GREEN,
+        context, RETRY_PROMPT, CENTER_X, GROUND_Y + 38, 2, Color.GREEN,
         Align.CENTER);
   }
 }
@@ -80,7 +88,5 @@ function drawPaused(context) {
   context.fillStyle = Color.SHADE;
   context.fillRect(0, 0, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT);
   drawText(context, 'PAUSED', CENTER_X, 270, 5, Color.WHITE, Align.CENTER);
-  drawText(
-      context, 'PRESS P OR TAP TO RESUME', CENTER_X, 330, 2, Color.GREEN,
-      Align.CENTER);
+  drawText(context, RESUME_PROMPT, CENTER_X, 330, 2, Color.GREEN, Align.CENTER);
 }

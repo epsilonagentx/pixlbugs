@@ -66,6 +66,15 @@ export const Align = {
 
 /**
  * @param {string} text
+ * @return {boolean} Whether the font has a glyph for every character of the
+ *     text. Missing characters print as blanks, without any error.
+ */
+export function canDraw(text) {
+  return Array.from(text).every((character) => character in GLYPHS);
+}
+
+/**
+ * @param {string} text
  * @param {number} scale Canvas pixels per font pixel.
  * @return {number} Width of the text on screen, without a trailing gap.
  */
