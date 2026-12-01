@@ -91,6 +91,7 @@ pixlbugs/
 │   │   └── random.js       Random helpers that tests can make predictable
 │   ├── render/             Everything drawn on the canvas
 │   │   ├── renderer.js     Draws a whole frame
+│   │   ├── phase_layers.js What each phase shows: title, playfield, ship, bars, overlay
 │   │   ├── playfield.js    Bunkers, saucer, fleet, bullets, ship, explosions
 │   │   ├── hud.js          Scores, wave, ground line, spare ships
 │   │   ├── title_screen.js Title and points table

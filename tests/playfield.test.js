@@ -1,5 +1,6 @@
 /**
- * @fileoverview Unit tests for when the playfield draws the ship.
+ * @fileoverview Unit tests for how the playfield draws the ship, for each
+ * look the renderer can ask for.
  */
 
 import * as assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import {test} from 'node:test';
 
 import {Game} from '../src/game/game.js';
 import {Keyboard} from '../src/input/keyboard.js';
-import {drawPlayfield} from '../src/render/playfield.js';
+import {drawPlayfield, ShipLook} from '../src/render/playfield.js';
 
 import {memoryScores, silentSounds} from './fakes.js';
 
@@ -46,26 +47,44 @@ function startedGame() {
   return game;
 }
 
-test('a protected ship blinks while playing', () => {
+test('a normal ship blinks while it is protected', () => {
   const game = startedGame();
   // Time 0 is the hidden half of the blink; 0.1 seconds is the shown half.
   const context = recordingContext();
-  drawPlayfield(context, game, sprites);
+  drawPlayfield(context, game, sprites, ShipLook.NORMAL);
   assert.equal(context.drawn.includes('ship'), false);
 
   game.update(0.1, new Keyboard());
-  drawPlayfield(context, game, sprites);
+  drawPlayfield(context, game, sprites, ShipLook.NORMAL);
 
   assert.equal(context.drawn.includes('ship'), true);
 });
 
-test('a protected ship stays solid while paused, even when hidden', () => {
+test('a steady ship stays solid, even in the hidden half of the blink', () => {
   const game = startedGame();
   game.update(0, new Keyboard());  // Time 0: the blink is in its hidden half.
-  game.pause();
   const context = recordingContext();
 
-  drawPlayfield(context, game, sprites);
+  drawPlayfield(context, game, sprites, ShipLook.STEADY);
 
   assert.equal(context.drawn.includes('ship'), true);
+});
+
+test('a hidden ship is not drawn, however solid it would be', () => {
+  const game = startedGame();
+  game.update(0.1, new Keyboard());  // Shown half of the blink.
+  const context = recordingContext();
+
+  drawPlayfield(context, game, sprites, ShipLook.HIDDEN);
+
+  assert.equal(context.drawn.includes('ship'), false);
+});
+
+test('a hidden ship leaves the rest of the playfield drawn', () => {
+  const game = startedGame();
+  const context = recordingContext();
+
+  drawPlayfield(context, game, sprites, ShipLook.HIDDEN);
+
+  assert.equal(context.drawn.includes('mantis'), true);
 });

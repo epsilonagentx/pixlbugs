@@ -11,6 +11,7 @@ import {Bullet} from '../src/game/bullet.js';
 import {Game, Phase} from '../src/game/game.js';
 import {INVADER_COLUMNS, INVADER_ROWS} from '../src/game/invaders.js';
 import {ScorePopup} from '../src/game/score_popup.js';
+import {Ufo} from '../src/game/ufo.js';
 import {Keyboard} from '../src/input/keyboard.js';
 
 import {memoryScores, silentSounds} from './fakes.js';
@@ -138,6 +139,30 @@ test('game over clears what is in flight, and the clock keeps running', () => {
   const time = game.time;
   game.update(1, keyboard);
   assert.equal(game.time, time + 1);
+});
+
+test('game over takes the saucer off the screen', () => {
+  const game = startedGame();
+  waitOutProtection(game);
+  game.ufoSpawner.ufo = new Ufo(true);
+  game.lives = 1;
+
+  hitShip(game);
+  game.update(2, keyboard);
+
+  assert.equal(game.phase, Phase.GAME_OVER);
+  assert.equal(game.ufoSpawner.ufo, null);
+});
+
+test('an invasion takes the saucer off the screen too', () => {
+  const game = startedGame();
+  game.ufoSpawner.ufo = new Ufo(true);
+  for (const invader of game.fleet.invaders) invader.y = GROUND_Y;
+
+  game.update(0, keyboard);
+
+  assert.equal(game.phase, Phase.GAME_OVER);
+  assert.equal(game.ufoSpawner.ufo, null);
 });
 
 test('an invasion ends the game on the next frame', () => {
