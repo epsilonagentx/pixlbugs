@@ -11,8 +11,8 @@ services:
     # on every `up`, because a tag can be overwritten with a fixed image.
     # Set IMAGE to run another image, and add --pull never for an image that
     # is only on this machine:
-    #   IMAGE=pixlbugs:1.0.1-amd64 docker compose up -d --pull never
-    image: ${IMAGE:-epsilonagentx/pixlbugs:1.0.1}
+    #   IMAGE=pixlbugs:1.0.2-amd64 docker compose up -d --pull never
+    image: ${IMAGE:-epsilonagentx/pixlbugs:1.0.2}
     pull_policy: always
     # Start again after a crash or a reboot, but not after a manual
     # `docker compose stop` or `docker stop`.

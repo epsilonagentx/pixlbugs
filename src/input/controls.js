@@ -3,8 +3,9 @@
  */
 
 import {SoundEffects} from '../audio/sound_effects.js';
-import {Game, Phase} from '../game/game.js';
+import {Game} from '../game/game.js';
 
+import {Control, controlForKey} from './bindings.js';
 import {Keyboard} from './keyboard.js';
 
 /** Keys that would scroll the page if the browser handled them. */
@@ -13,21 +14,24 @@ const SCROLL_KEYS =
 
 /**
  * Starts listening for input.
+ * @param {!Window} win The page's window: it hears keys and losing focus.
+ * @param {!Document} doc The page's document: it says when the tab is hidden.
  * @param {!HTMLCanvasElement} canvas The game's canvas; a click unlocks audio.
  * @param {!Game} game The game that commands are sent to.
  * @param {!Keyboard} keyboard Receives every key press and release.
  * @param {!SoundEffects} sounds Unlocked by the first gesture; M mutes it.
  */
-export function attachControls(canvas, game, keyboard, sounds) {
-  window.addEventListener('keydown', (event) => {
+export function attachControls(win, doc, canvas, game, keyboard, sounds) {
+  win.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
     if (SCROLL_KEYS.includes(key)) event.preventDefault();
     if (!event.repeat) sounds.unlock();
     keyboard.press(key);
-    if (!event.repeat) runCommand(key, game, sounds);
+    const control = controlForKey(key);
+    if (control && !event.repeat) runCommand(control, game, sounds);
   });
 
-  window.addEventListener('keyup', (event) => {
+  win.addEventListener('keyup', (event) => {
     keyboard.release(event.key.toLowerCase());
   });
 
@@ -35,9 +39,9 @@ export function attachControls(canvas, game, keyboard, sounds) {
     keyboard.releaseAll();
     game.pause();
   };
-  window.addEventListener('blur', releaseAndPause);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) releaseAndPause();
+  win.addEventListener('blur', releaseAndPause);
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.hidden) releaseAndPause();
   });
 
   canvas.addEventListener('pointerdown', () => {
@@ -46,32 +50,28 @@ export function attachControls(canvas, game, keyboard, sounds) {
 }
 
 /**
- * Acts on a key that triggers a one-off command rather than being held. The
- * on-screen buttons call this too, as the keys they stand in for.
- * @param {string} key Lowercase key that went down.
+ * Acts on a control that triggers a one-off command rather than being held.
+ * The on-screen buttons call this too, for the controls they stand in for.
+ * @param {!Control} control The control that was pressed.
  * @param {!Game} game
  * @param {!SoundEffects} sounds
  */
-export function runCommand(key, game, sounds) {
-  switch (key) {
-    case 'enter':
-      if (game.phase === Phase.TITLE) {
-        game.start();
-      } else if (game.phase === Phase.GAME_OVER) {
-        game.showTitle();
-      }
+export function runCommand(control, game, sounds) {
+  switch (control) {
+    case Control.PRIMARY:
+      game.primaryAction();
       break;
-    case ' ':
-      if (game.phase === Phase.TITLE) game.start();
+    case Control.FIRE:
+      game.pressFire();
       break;
-    case 'p':
+    case Control.PAUSE:
       game.togglePause();
       break;
-    case 'm':
+    case Control.MUTE:
       sounds.toggleMute();
       break;
     default:
-      // Other keys only matter while held; see Keyboard.
+      // Steering only matters while held; see Keyboard.
       break;
   }
 }

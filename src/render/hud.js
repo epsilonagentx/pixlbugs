@@ -4,11 +4,12 @@
  */
 
 import {GROUND_Y, PLAYFIELD_WIDTH} from '../config.js';
-import {Game} from '../game/game.js';
 
 import {Align, drawText} from './font.js';
 import {Color} from './palette.js';
 import {Sprites} from './sprites.js';
+
+/** @typedef {import('../game/game.js').GameView} GameView */
 
 /** Distance of the HUD text from the left and right edges. */
 const EDGE_INSET = 16;
@@ -50,7 +51,7 @@ export function formatScore(score) {
 /**
  * Draws the high score, the score, the wave and the mute indicator.
  * @param {!CanvasRenderingContext2D} context
- * @param {!Game} game
+ * @param {!GameView} game
  * @param {boolean} muted
  */
 export function drawTopBar(context, game, muted) {
@@ -76,7 +77,7 @@ export function drawTopBar(context, game, muted) {
 /**
  * Draws the ground line, a ship icon for each life left, and the count.
  * @param {!CanvasRenderingContext2D} context
- * @param {!Game} game
+ * @param {!GameView} game
  * @param {!Sprites} sprites
  */
 export function drawBottomBar(context, game, sprites) {

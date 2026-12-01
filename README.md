@@ -34,7 +34,7 @@ and nothing else. It listens on `127.0.0.1` only, unless `HOST` says otherwise.
 | SPACE            | Fire          |
 | P                | Pause / resume|
 | M                | Mute / unmute |
-| ENTER            | Start / retry |
+| ENTER            | Start, resume, retry |
 
 ### Touch screens
 
@@ -91,6 +91,7 @@ pixlbugs/
 │   │   └── random.js       Random helpers that tests can make predictable
 │   ├── render/             Everything drawn on the canvas
 │   │   ├── renderer.js     Draws a whole frame
+│   │   ├── phase_layers.js What each phase shows: title, playfield, ship, bars, overlay
 │   │   ├── playfield.js    Bunkers, saucer, fleet, bullets, ship, explosions
 │   │   ├── hud.js          Scores, wave, ground line, spare ships
 │   │   ├── title_screen.js Title and points table
@@ -104,20 +105,28 @@ pixlbugs/
 │   │   ├── synth.js        Tiny Web Audio synthesizer
 │   │   └── sound_effects.js The game's sounds, and muting
 │   └── input/
-│       ├── keyboard.js     Held keys mapped to actions
+│       ├── bindings.js     Which key does what, and what the screen calls it
+│       ├── keyboard.js     Held keys and buttons, as held controls
 │       ├── controls.js     Key, focus and visibility events
 │       └── touch.js        Screen taps and the on-screen buttons
 └── tests/
     ├── logic.test.js       Unit tests for bunkers, collisions, and wave layout
-    ├── touch.test.js       What a tap does in each phase of the game
+    ├── bullet_hits.test.js What each bullet hits, and which hit wins
+    ├── commands.test.js    What the keys, buttons and taps do in each phase
+    ├── bindings.test.js    The key table, the page's buttons and the on-screen labels
+    ├── keyboard.test.js    Which controls keys and buttons hold
+    ├── controls.test.js    What key presses, losing focus and a hidden tab do
+    ├── touch.test.js       What screen taps and the on-screen buttons do
+    ├── sound_effects.test.js How the mute setting starts and is saved
+    ├── storage.test.js     What is kept in localStorage, and when it is blocked
     └── server.test.js      What server.js serves and refuses
 ```
 
 The code follows the
 [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html).
 Dependencies only point one way: `main.js` uses everything, `render/` reads
-`game/`, and `game/` never touches the canvas, so the rules can be tested in
-Node.
+`game/` through a read-only `GameView` (the type checker rejects a write), and
+`game/` never touches the canvas, so the rules can be tested in Node.
 
 ## Development
 
@@ -130,7 +139,7 @@ npm test      # runs node --test; nothing to install
 
 ## Run it in Docker
 
-`compose.yaml` runs the published image, `epsilonagentx/pixlbugs:1.0.1`,
+`compose.yaml` runs the published image, `epsilonagentx/pixlbugs:1.0.2`,
 from Docker Hub. If the repository is private, run `docker login` first.
 
 ```sh
@@ -187,7 +196,7 @@ the server down straight away instead of after Docker's 10-second timeout.
 ## Publish to Docker Hub
 
 The image is published for both `amd64` (most PCs and servers) and `arm64`
-(Apple Silicon Macs, Raspberry Pi, ARM servers). Replace `1.0.1` with the
+(Apple Silicon Macs, Raspberry Pi, ARM servers). Replace `1.0.2` with the
 version in `package.json`, and `<user>` with your Docker Hub username. For a
 new version, also change the `image` line in `compose.yaml`.
 
@@ -198,13 +207,13 @@ git and Docker):
 for arch in amd64 arm64; do
   mkdir -p docker-build/$arch
   docker buildx build --platform linux/$arch \
-    -t pixlbugs:1.0.1-$arch \
-    --output type=docker,dest=docker-build/$arch/pixlbugs-1.0.1-$arch.tar .
+    -t pixlbugs:1.0.2-$arch \
+    --output type=docker,dest=docker-build/$arch/pixlbugs-1.0.2-$arch.tar .
 done
 ```
 
-This gives `docker-build/amd64/pixlbugs-1.0.1-amd64.tar` and
-`docker-build/arm64/pixlbugs-1.0.1-arm64.tar`. Building the `arm64` image
+This gives `docker-build/amd64/pixlbugs-1.0.2-amd64.tar` and
+`docker-build/arm64/pixlbugs-1.0.2-arm64.tar`. Building the `arm64` image
 on an `amd64` machine needs QEMU emulation: Docker Desktop includes it, and on
 Linux `docker run --privileged --rm tonistiigi/binfmt --install arm64` adds it.
 
@@ -213,33 +222,33 @@ to run, and `--pull never` makes Compose use the local image. Open
 `http://localhost:8000` while each one runs:
 
 ```sh
-IMAGE=pixlbugs:1.0.1-amd64 docker compose up -d --pull never
+IMAGE=pixlbugs:1.0.2-amd64 docker compose up -d --pull never
 docker compose exec pixlbugs node -p process.arch    # x64
 docker compose down
 
 # the ARM image, under emulation on an amd64 machine:
-IMAGE=pixlbugs:1.0.1-arm64 DOCKER_DEFAULT_PLATFORM=linux/arm64 docker compose up -d --pull never
+IMAGE=pixlbugs:1.0.2-arm64 DOCKER_DEFAULT_PLATFORM=linux/arm64 docker compose up -d --pull never
 docker compose exec pixlbugs node -p process.arch    # arm64
 docker compose down
 ```
 
 If the images aren't loaded on this machine yet, run
-`docker load -i docker-build/<arch>/pixlbugs-1.0.1-<arch>.tar` first.
+`docker load -i docker-build/<arch>/pixlbugs-1.0.2-<arch>.tar` first.
 
 **3. Upload them.** Docker Hub doesn't take `.tar` files directly: load each
 file into Docker, tag it with your username, and push it. Then join the two
-into one `1.0.1` tag and one `latest` tag that cover both processors:
+into one `1.0.2` tag and one `latest` tag that cover both processors:
 
 ```sh
 docker login
 for arch in amd64 arm64; do
-  docker load -i docker-build/$arch/pixlbugs-1.0.1-$arch.tar
-  docker tag pixlbugs:1.0.1-$arch <user>/pixlbugs:1.0.1-$arch
-  docker push <user>/pixlbugs:1.0.1-$arch
+  docker load -i docker-build/$arch/pixlbugs-1.0.2-$arch.tar
+  docker tag pixlbugs:1.0.2-$arch <user>/pixlbugs:1.0.2-$arch
+  docker push <user>/pixlbugs:1.0.2-$arch
 done
 docker buildx imagetools create \
-  -t <user>/pixlbugs:1.0.1 -t <user>/pixlbugs:latest \
-  <user>/pixlbugs:1.0.1-amd64 <user>/pixlbugs:1.0.1-arm64
+  -t <user>/pixlbugs:1.0.2 -t <user>/pixlbugs:latest \
+  <user>/pixlbugs:1.0.2-amd64 <user>/pixlbugs:1.0.2-arm64
 ```
 
 `docker buildx imagetools inspect <user>/pixlbugs:latest` should list
