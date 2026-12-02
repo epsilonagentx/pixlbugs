@@ -140,7 +140,7 @@ npm test      # runs node --test; nothing to install
 
 ## Run it in Docker
 
-`compose.yaml` runs the published image, `ghcr.io/epsilonagentx/pixlbugs:1.0.2`,
+`compose.yaml` runs the published image, `ghcr.io/epsilonagentx/pixlbugs:1.0.3`,
 from the GitHub Container Registry. If the package is private, run
 `docker login ghcr.io` first, with a GitHub personal access token that has the
 `read:packages` scope as the password.
@@ -213,7 +213,7 @@ package may start out private, and has to be public for anyone to pull it
 without logging in.
 
 **By hand,** the steps below build, test and upload the same images from your
-own machine. Replace `1.0.2` with the version in `package.json`, and `<user>`
+own machine. Replace `1.0.3` with the version in `package.json`, and `<user>`
 with your GitHub username in lowercase. For a new version, also change the
 `image` line in `compose.yaml`.
 
@@ -224,13 +224,13 @@ git and Docker):
 for arch in amd64 arm64; do
   mkdir -p docker-build/$arch
   docker buildx build --platform linux/$arch \
-    -t pixlbugs:1.0.2-$arch \
-    --output type=docker,dest=docker-build/$arch/pixlbugs-1.0.2-$arch.tar .
+    -t pixlbugs:1.0.3-$arch \
+    --output type=docker,dest=docker-build/$arch/pixlbugs-1.0.3-$arch.tar .
 done
 ```
 
-This gives `docker-build/amd64/pixlbugs-1.0.2-amd64.tar` and
-`docker-build/arm64/pixlbugs-1.0.2-arm64.tar`. Building the `arm64` image
+This gives `docker-build/amd64/pixlbugs-1.0.3-amd64.tar` and
+`docker-build/arm64/pixlbugs-1.0.3-arm64.tar`. Building the `arm64` image
 on an `amd64` machine needs QEMU emulation: Docker Desktop includes it, and on
 Linux `docker run --privileged --rm tonistiigi/binfmt --install arm64` adds it.
 
@@ -239,33 +239,33 @@ to run, and `--pull never` makes Compose use the local image. Open
 `http://localhost:8000` while each one runs:
 
 ```sh
-IMAGE=pixlbugs:1.0.2-amd64 docker compose up -d --pull never
+IMAGE=pixlbugs:1.0.3-amd64 docker compose up -d --pull never
 docker compose exec pixlbugs node -p process.arch    # x64
 docker compose down
 
 # the ARM image, under emulation on an amd64 machine:
-IMAGE=pixlbugs:1.0.2-arm64 DOCKER_DEFAULT_PLATFORM=linux/arm64 docker compose up -d --pull never
+IMAGE=pixlbugs:1.0.3-arm64 DOCKER_DEFAULT_PLATFORM=linux/arm64 docker compose up -d --pull never
 docker compose exec pixlbugs node -p process.arch    # arm64
 docker compose down
 ```
 
 If the images aren't loaded on this machine yet, run
-`docker load -i docker-build/<arch>/pixlbugs-1.0.2-<arch>.tar` first.
+`docker load -i docker-build/<arch>/pixlbugs-1.0.3-<arch>.tar` first.
 
 **3. Upload them.** A registry doesn't take `.tar` files directly: load each
 file into Docker, tag it with your username, and push it. Then join the two
-into one `1.0.2` tag and one `latest` tag that cover both processors:
+into one `1.0.3` tag and one `latest` tag that cover both processors:
 
 ```sh
 docker login ghcr.io -u <user>
 for arch in amd64 arm64; do
-  docker load -i docker-build/$arch/pixlbugs-1.0.2-$arch.tar
-  docker tag pixlbugs:1.0.2-$arch ghcr.io/<user>/pixlbugs:1.0.2-$arch
-  docker push ghcr.io/<user>/pixlbugs:1.0.2-$arch
+  docker load -i docker-build/$arch/pixlbugs-1.0.3-$arch.tar
+  docker tag pixlbugs:1.0.3-$arch ghcr.io/<user>/pixlbugs:1.0.3-$arch
+  docker push ghcr.io/<user>/pixlbugs:1.0.3-$arch
 done
 docker buildx imagetools create \
-  -t ghcr.io/<user>/pixlbugs:1.0.2 -t ghcr.io/<user>/pixlbugs:latest \
-  ghcr.io/<user>/pixlbugs:1.0.2-amd64 ghcr.io/<user>/pixlbugs:1.0.2-arm64
+  -t ghcr.io/<user>/pixlbugs:1.0.3 -t ghcr.io/<user>/pixlbugs:latest \
+  ghcr.io/<user>/pixlbugs:1.0.3-amd64 ghcr.io/<user>/pixlbugs:1.0.3-arm64
 ```
 
 `docker buildx imagetools inspect ghcr.io/<user>/pixlbugs:latest` should list
