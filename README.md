@@ -71,7 +71,8 @@ pixlbugs/
 ├── index.html              Page shell (entry point, stays at the root for Vite)
 ├── server.js               The game's own static file server (`npm start`)
 ├── Dockerfile              Image that runs server.js
-├── compose.yaml            Runs the image from Docker Hub
+├── compose.yaml            Runs the image from ghcr.io
+├── .github/workflows/      GitHub Actions: builds and publishes the Docker image
 ├── LICENSE                 GNU General Public License, version 3
 ├── src/
 │   ├── main.js             Entry point: wires everything up, runs the frame loop
@@ -139,8 +140,10 @@ npm test      # runs node --test; nothing to install
 
 ## Run it in Docker
 
-`compose.yaml` runs the published image, `epsilonagentx/pixlbugs:1.0.2`,
-from Docker Hub. If the repository is private, run `docker login` first.
+`compose.yaml` runs the published image, `ghcr.io/epsilonagentx/pixlbugs:1.0.2`,
+from the GitHub Container Registry. If the package is private, run
+`docker login ghcr.io` first, with a GitHub personal access token that has the
+`read:packages` scope as the password.
 
 ```sh
 docker compose up -d
@@ -165,7 +168,7 @@ and no way to gain privileges, within limits of 256 MB of memory, one CPU and
 
 To run your own changes, build an image from the source and point Compose at
 it with `IMAGE`. `--pull never` makes Compose use the local image instead of
-looking for it on Docker Hub:
+looking for it in the registry:
 
 ```sh
 docker build -t pixlbugs .
@@ -193,12 +196,26 @@ docker run --rm --init -p 8000:8000 pixlbugs
 `--init` (`init: true` in `compose.yaml`) lets `Ctrl+C` and `docker stop` shut
 the server down straight away instead of after Docker's 10-second timeout.
 
-## Publish to Docker Hub
+## Publish to the GitHub Container Registry
 
 The image is published for both `amd64` (most PCs and servers) and `arm64`
-(Apple Silicon Macs, Raspberry Pi, ARM servers). Replace `1.0.2` with the
-version in `package.json`, and `<user>` with your Docker Hub username. For a
-new version, also change the `image` line in `compose.yaml`.
+(Apple Silicon Macs, Raspberry Pi, ARM servers).
+
+**On GitHub,** pushing a version tag such as `1.0.3` does it for you: the
+`Docker image` workflow (`.github/workflows/docker-publish.yml`) builds both
+images, each on a GitHub runner with that processor, so the ARM one isn't built
+under emulation, and pushes them to `ghcr.io/epsilonagentx/pixlbugs` as one
+`1.0.3` tag and one `latest` tag. It needs no secrets, since it logs in with the workflow's
+own token, and it stops if the tag differs from the version in `package.json`.
+A pull request that changes the image only builds it, as a check. After the
+first push, check the package's visibility under its settings on GitHub: a new
+package may start out private, and has to be public for anyone to pull it
+without logging in.
+
+**By hand,** the steps below build, test and upload the same images from your
+own machine. Replace `1.0.2` with the version in `package.json`, and `<user>`
+with your GitHub username in lowercase. For a new version, also change the
+`image` line in `compose.yaml`.
 
 **1. Build an image file for each processor** into `docker-build/` (ignored by
 git and Docker):
@@ -235,27 +252,28 @@ docker compose down
 If the images aren't loaded on this machine yet, run
 `docker load -i docker-build/<arch>/pixlbugs-1.0.2-<arch>.tar` first.
 
-**3. Upload them.** Docker Hub doesn't take `.tar` files directly: load each
+**3. Upload them.** A registry doesn't take `.tar` files directly: load each
 file into Docker, tag it with your username, and push it. Then join the two
 into one `1.0.2` tag and one `latest` tag that cover both processors:
 
 ```sh
-docker login
+docker login ghcr.io -u <user>
 for arch in amd64 arm64; do
   docker load -i docker-build/$arch/pixlbugs-1.0.2-$arch.tar
-  docker tag pixlbugs:1.0.2-$arch <user>/pixlbugs:1.0.2-$arch
-  docker push <user>/pixlbugs:1.0.2-$arch
+  docker tag pixlbugs:1.0.2-$arch ghcr.io/<user>/pixlbugs:1.0.2-$arch
+  docker push ghcr.io/<user>/pixlbugs:1.0.2-$arch
 done
 docker buildx imagetools create \
-  -t <user>/pixlbugs:1.0.2 -t <user>/pixlbugs:latest \
-  <user>/pixlbugs:1.0.2-amd64 <user>/pixlbugs:1.0.2-arm64
+  -t ghcr.io/<user>/pixlbugs:1.0.2 -t ghcr.io/<user>/pixlbugs:latest \
+  ghcr.io/<user>/pixlbugs:1.0.2-amd64 ghcr.io/<user>/pixlbugs:1.0.2-arm64
 ```
 
-`docker buildx imagetools inspect <user>/pixlbugs:latest` should list
-`linux/amd64` and `linux/arm64`.
+`docker buildx imagetools inspect ghcr.io/<user>/pixlbugs:latest` should list
+`linux/amd64` and `linux/arm64`. `docker login` asks for a password: give it a
+GitHub personal access token (classic) with the `write:packages` scope.
 
-**4. Test it from Docker Hub.** Compose downloads the current image on every
-`up` of the `image` in `compose.yaml` (`<user>/pixlbugs:<version>`):
+**4. Test it from the registry.** Compose downloads the current image on every
+`up` of the `image` in `compose.yaml` (`ghcr.io/<user>/pixlbugs:<version>`):
 
 ```sh
 docker compose up -d
@@ -271,9 +289,9 @@ docker compose down
 Or without Compose:
 
 ```sh
-docker run --pull always --rm --init -p 8000:8000 <user>/pixlbugs
+docker run --pull always --rm --init -p 8000:8000 ghcr.io/<user>/pixlbugs
 # the ARM image, under emulation on an amd64 machine:
-docker run --pull always --rm --init --platform linux/arm64 -p 8000:8000 <user>/pixlbugs
+docker run --pull always --rm --init --platform linux/arm64 -p 8000:8000 ghcr.io/<user>/pixlbugs
 ```
 
 ## License
