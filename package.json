@@ -1,6 +1,6 @@
 {
   "name": "pixlbugs",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "license": "GPL-3.0-only",
   "description": "A retro shoot-'em-up built with vanilla JavaScript and the Canvas API",
