@@ -1,18 +1,19 @@
-# Runs the game's image from Docker Hub. There's no web server in front of
-# it here: for a public address, put your own reverse proxy in front.
+# Runs the game's image from the GitHub Container Registry. There's no web
+# server in front of it here: for a public address, put your own reverse proxy
+# in front.
 
 # The same project name on every machine, whatever the folder is called.
 name: pixlbugs
 
 services:
   pixlbugs:
-    # The game's image on Docker Hub, at the version in package.json. Raise
-    # it here with each release. pull_policy: always fetches the current one
-    # on every `up`, because a tag can be overwritten with a fixed image.
-    # Set IMAGE to run another image, and add --pull never for an image that
-    # is only on this machine:
-    #   IMAGE=pixlbugs:1.0.2-amd64 docker compose up -d --pull never
-    image: ${IMAGE:-epsilonagentx/pixlbugs:1.0.2}
+    # The game's image on the GitHub Container Registry, at the version in
+    # package.json. Raise it here with each release. pull_policy: always
+    # fetches the current one on every `up`, because a tag can be overwritten
+    # with a fixed image. Set IMAGE to run another image, and add --pull never
+    # for an image that is only on this machine:
+    #   IMAGE=pixlbugs:1.0.3-amd64 docker compose up -d --pull never
+    image: ${IMAGE:-ghcr.io/epsilonagentx/pixlbugs:1.0.3}
     pull_policy: always
     # Start again after a crash or a reboot, but not after a manual
     # `docker compose stop` or `docker stop`.

@@ -1,0 +1,172 @@
+# Builds the Docker image for amd64 and arm64 and publishes it to the GitHub
+# Container Registry (ghcr.io). Each processor is built on a runner of its own
+# kind, so the arm64 image is built natively, not under emulation.
+#
+# - A pull request that changes the image only builds it, for both processors,
+#   to show that it still builds. Nothing is pushed.
+# - Pushing a version tag such as 1.0.3 builds it and pushes it as one
+#   multi-platform image under ghcr.io/epsilonagentx/pixlbugs:1.0.3 and :latest.
+#
+# Needs no secrets: it logs in with the workflow's own GITHUB_TOKEN. The first
+# push creates the package, which may start out private; if so, make it public
+# in the package's settings on GitHub so that anyone can pull it.
+#
+# GitHub's arm64 runner is free for a public repository. A private one may not
+# get it, and the arm64 build would then wait for a runner that never comes.
+name: Docker image
+
+on:
+  push:
+    # Only plain versions like 1.0.3. A pre-release tag never runs this, so
+    # it can't take the latest tag.
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - package.json
+      - server.js
+      - index.html
+      - LICENSE
+      - src/**
+      - .github/workflows/docker-publish.yml
+
+permissions:
+  contents: read
+  # Lets the workflow's own token push the image to ghcr.io.
+  packages: write
+
+# A newer push to a pull request replaces the build still running for it. A
+# release is never cancelled.
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # ghcr.io/epsilonagentx/pixlbugs: the repository's own name on the registry.
+  IMAGE: ghcr.io/${{ github.repository }}
+
+# The actions are pinned to a commit, not a tag that can be moved, since the
+# Docker ones run with a token that can write packages. The comment on each
+# line is the version.
+jobs:
+  # One build for each processor, each on a runner with that processor. On a
+  # tag, each pushes its image by digest, with no tag, and leaves the digest
+  # for the merge job below.
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The image's version comes from the tag, and compose.yaml and the
+      # README take it from package.json, so stop a release where they differ.
+      - name: Check that the tag matches package.json
+        if: github.event_name == 'push'
+        run: |
+          version=$(jq -r .version package.json)
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in package.json"
+            exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to the GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # No layer cache and a fresh base image (pull), so each release runs
+      # `apk upgrade` again and picks up the Alpine fixes released since the
+      # last one. The Dockerfile sets the descriptive labels, so only where the
+      # image came from is added here; the source label is what links the
+      # package to this repository on GitHub. provenance: false keeps the image
+      # index to the two platforms, with no attestation entries beside them.
+      # Without a tag, push=true stores the image under its digest alone.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          pull: true
+          provenance: false
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ github.event_name == 'push' }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.event_name == 'push' && github.ref_name || format('pr-{0}', github.event.number) }}
+
+      # The digest is the name of an empty file, which is all the merge job
+      # needs from this one.
+      - name: Keep the digest
+        if: github.event_name == 'push'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+          echo "PLATFORM_PAIR=${PLATFORM//\//-}" >> "$GITHUB_ENV"
+      - name: Upload the digest
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ env.PLATFORM_PAIR }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # On a tag only: joins the two images into one under 1.0.3 and latest.
+  merge:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # latest only on a tag, so it always follows the newest release.
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+
+      - name: Create the multi-platform image
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf "$IMAGE@sha256:%s " *)
+
+      # Should list linux/amd64 and linux/arm64.
+      - name: Inspect the image
+        run: docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}"
