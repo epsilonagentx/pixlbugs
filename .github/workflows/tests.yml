@@ -1,0 +1,43 @@
+# Runs the tests (`npm test`, which is `node --test`) on every pull request into
+# main or develop. The job is called `test`, and that is the check name the two
+# branches require before a pull request can be merged.
+#
+# It has no paths filter on purpose. A required check that is skipped never
+# reports, so a pull request that only changed the README would wait for it
+# forever. The Docker image workflow keeps its filter, since it is not required.
+#
+# Needs no secrets and installs nothing: the tests only use Node itself.
+name: Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+
+# The token can only read the repository.
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces the run still going for it.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+# The actions are pinned to a commit, not a tag that can be moved. The comment
+# on each line is the version.
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The same major version as the image's base, node:24-alpine.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - run: npm test
