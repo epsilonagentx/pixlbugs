@@ -72,7 +72,7 @@ pixlbugs/
 ├── server.js               The game's own static file server (`npm start`)
 ├── Dockerfile              Image that runs server.js
 ├── compose.yaml            Runs the image from ghcr.io
-├── .github/workflows/      GitHub Actions: builds and publishes the Docker image
+├── .github/workflows/      GitHub Actions: runs the tests, builds and publishes the Docker image
 ├── LICENSE                 GNU General Public License, version 3
 ├── src/
 │   ├── main.js             Entry point: wires everything up, runs the frame loop
