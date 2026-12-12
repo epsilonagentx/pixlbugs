@@ -1,0 +1,8 @@
+# The chooser that comes before a new issue. Blank issues stay on, so a question
+# or a small note doesn't need a form. The link sends security reports to
+# GitHub's private form instead of a public issue.
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/epsilonagentx/pixlbugs/security/advisories/new
+    about: Please report it privately, not as an issue. SECURITY.md says what counts.
