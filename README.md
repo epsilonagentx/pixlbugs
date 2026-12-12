@@ -148,7 +148,9 @@ Dependencies only point one way: `main.js` uses everything, `render/` reads
 `game/` through a read-only `GameView` (the type checker rejects a write), and
 `game/` never touches the canvas, so the rules can be tested in Node.
 
-Pull requests are checked by the `Tests` workflow, which runs `npm test`.
+Pull requests are checked by the `Tests` workflow, which runs `npm test`. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to send a change, and
+[SECURITY.md](SECURITY.md) for how to report a vulnerability.
 
 ### Project layout
 
@@ -160,8 +162,10 @@ pixlbugs/
 ├── jsconfig.json           Editor type-checking for src/
 ├── Dockerfile              Image that runs server.js
 ├── compose.yaml            Runs the image from ghcr.io
-├── .github/workflows/      GitHub Actions: runs the tests, builds and publishes the Docker image
+├── .github/                Dependabot settings, and the workflows that run the tests and build and publish the Docker image
 ├── LICENSE                 GNU General Public License, version 3
+├── CONTRIBUTING.md         How to report a bug or send a change
+├── SECURITY.md             How to report a vulnerability
 ├── docs/
 │   ├── publishing.md       How the Docker image is published, on GitHub and by hand
 │   └── screenshot-*.png    The pictures at the top of this page
