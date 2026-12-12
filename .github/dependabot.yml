@@ -1,11 +1,12 @@
 # Keeps the npm dependency and the GitHub Actions up to date.
 #
-# Dependabot works on main only. It reads this file from the default branch
-# (main), so it starts when this reaches main with a release. It checks main's
-# files and opens every pull request, version updates and security updates
-# alike, into main. There is deliberately no target-branch: that would send
-# version updates to another branch, while security updates would still go to
-# main.
+# Dependabot reads this file from the default branch (main), so it starts
+# working when this reaches main with a release.
+#
+# The weekly version updates open their pull requests into develop, where all
+# work starts, and reach main with the next release. Security updates are the
+# exception: Dependabot always raises those against the default branch (main),
+# whatever target-branch says.
 
 version: 2
 updates:
@@ -13,6 +14,7 @@ updates:
   # Docker image have no runtime dependencies.
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "develop"
     schedule:
       interval: "weekly"
 
@@ -21,6 +23,7 @@ updates:
   # One pull request a week covers all of them.
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "develop"
     schedule:
       interval: "weekly"
     groups:
