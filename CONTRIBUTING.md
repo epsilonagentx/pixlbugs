@@ -2,7 +2,11 @@
 
 Thanks for wanting to help. Bug reports, fixes and tests are all welcome. For a
 bigger change, such as a new feature, please open an issue first, so the idea
-can be agreed on before you spend time on it.
+can be agreed on before you spend time on it. The issue forms ask for what a
+report needs, such as the steps, your browser and how you run the game.
+
+Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 Found a security problem? Don't open an issue. See [SECURITY.md](SECURITY.md).
 

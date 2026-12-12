@@ -1,0 +1,93 @@
+# The form people get when they choose "Bug report" on a new issue. GitHub
+# applies the `bug` label, which the repository already has; a label that does
+# not exist is silently skipped.
+name: Bug report
+description: Something in the game or its server doesn't work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. A good report lets someone else see the
+        same thing, so the steps and your setup matter most.
+
+        **Found a security problem?** Please don't post it here. Report it
+        privately: see [SECURITY.md](https://github.com/epsilonagentx/pixlbugs/blob/main/SECURITY.md).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I looked through the open and closed issues, and this isn't one of them.
+          required: true
+        - label: This is not a security problem.
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect to see instead?
+      placeholder: After the second wave the saucer never comes back.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, one step at a time, starting from the title screen.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: how-run
+    attributes:
+      label: How are you running it?
+      options:
+        - npm start
+        - npm run dev (Vite)
+        - Docker image from ghcr.io
+        - Something else (say how below)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The image tag (for example 1.0.3), or the commit or branch if you run the code from a clone.
+      placeholder: "1.0.3"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Firefox 130, Chrome 128, Safari 18
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, operating system and controls
+      description: Include the controls you play with (keyboard, touch screen or both), and whether the problem needs them.
+      placeholder: Linux laptop with a keyboard; iPhone 15, iOS 18, touch
+    validations:
+      required: false
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console output
+      description: |
+        If the page misbehaves, open the browser's developer tools (usually the F12 key), look at the Console tab, and paste any red errors here.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: A screenshot or a short recording helps; you can drag one into this box.
+    validations:
+      required: false

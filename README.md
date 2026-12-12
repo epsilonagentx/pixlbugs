@@ -149,7 +149,8 @@ Dependencies only point one way: `main.js` uses everything, `render/` reads
 `game/` never touches the canvas, so the rules can be tested in Node.
 
 Pull requests are checked by the `Tests` workflow, which runs `npm test`. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for how to send a change, and
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to send a change,
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for how we treat each other, and
 [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 
 ### Project layout
@@ -162,9 +163,10 @@ pixlbugs/
 ├── jsconfig.json           Editor type-checking for src/
 ├── Dockerfile              Image that runs server.js
 ├── compose.yaml            Runs the image from ghcr.io
-├── .github/                Dependabot settings, and the workflows that run the tests and build and publish the Docker image
+├── .github/                Issue and pull request templates, Dependabot settings, and the workflows that run the tests and build and publish the Docker image
 ├── LICENSE                 GNU General Public License, version 3
 ├── CONTRIBUTING.md         How to report a bug or send a change
+├── CODE_OF_CONDUCT.md      How we treat each other (Contributor Covenant 2.1)
 ├── SECURITY.md             How to report a vulnerability
 ├── docs/
 │   ├── publishing.md       How the Docker image is published, on GitHub and by hand
