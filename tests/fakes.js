@@ -1,8 +1,8 @@
 /**
  * @fileoverview Test doubles for what the game is given from outside: the
  * source of random numbers, the saved high score, the saved mute setting, the
- * sounds, and the parts of the page that send input. Shared by the test files.
- * Not a test file itself, so `node --test` does not run it.
+ * sounds, the parts of the page that send input, and the canvas. Shared by the
+ * test files. Not a test file itself, so `node --test` does not run it.
  */
 
 /**
@@ -153,4 +153,79 @@ export function fakeButton(control) {
     },
     setPointerCapture: (pointerId) => captured.push(pointerId),
   });
+}
+
+/**
+ * @return {?} A stand-in for a canvas and its 2D context. It paints nothing and
+ *     writes down what was drawn: `images` holds every image, `rects` every
+ *     filled rectangle with its color, and `strokes` counts the lines. A real
+ *     canvas skips a color or a position it does not understand without any
+ *     error; this one throws, so a mistake in the drawing code fails the test.
+ */
+export function fakeCanvas() {
+  const checkNumbers = (...values) => {
+    if (!values.every(Number.isFinite)) {
+      throw new Error(`Drew at a position that is no number: ${values}`);
+    }
+  };
+  const checkColor = (color) => {
+    if (typeof color !== 'string' || !/^(#|rgba?\()/.test(color)) {
+      throw new Error(`Drew in something that is no color: ${color}`);
+    }
+    return color;
+  };
+
+  let fill = '#000';
+  let stroke = '#000';
+  const canvas = fakeTarget({
+    width: 300,
+    height: 150,
+    images: [],
+    rects: [],
+    strokes: 0,
+    getContext: () => context,
+    /** Forgets what was drawn so far. */
+    forget() {
+      canvas.images = [];
+      canvas.rects = [];
+      canvas.strokes = 0;
+    },
+  });
+  // Sealed, so setting a property the real context may not have throws too.
+  const context = Object.seal({
+    lineWidth: 1,
+    get fillStyle() {
+      return fill;
+    },
+    set fillStyle(color) {
+      fill = checkColor(color);
+    },
+    get strokeStyle() {
+      return stroke;
+    },
+    set strokeStyle(color) {
+      stroke = checkColor(color);
+    },
+    fillRect(x, y, width, height) {
+      checkNumbers(x, y, width, height);
+      canvas.rects.push({x, y, width, height, color: fill});
+    },
+    drawImage(image, ...box) {
+      if (!(image?.width > 0 && image?.height > 0)) {
+        throw new Error('Drew an image that is missing or empty');
+      }
+      checkNumbers(...box);
+      canvas.images.push(image);
+    },
+    translate: checkNumbers,
+    moveTo: checkNumbers,
+    lineTo: checkNumbers,
+    save() {},
+    restore() {},
+    beginPath() {},
+    stroke() {
+      canvas.strokes++;
+    },
+  });
+  return canvas;
 }

@@ -212,6 +212,25 @@ test('popups keep floating through the wave-cleared banner', () => {
   assert.ok(game.popups.includes(popup));
 });
 
+test('an explosion plays out through the wave-cleared banner', () => {
+  const game = startedGame();
+  waitOutProtection(game);
+  hitShip(game);
+  clearWave(game);
+  assert.equal(game.phase, Phase.WAVE_CLEARED);
+  const age = game.player.getExplosionAge();
+
+  game.update(0.5, keyboard);
+
+  assert.ok(game.player.getExplosionAge() > age);
+
+  game.update(1.5, keyboard);  // The explosion runs out before the banner.
+
+  assert.equal(game.phase, Phase.WAVE_CLEARED);
+  assert.equal(game.player.isExploding(), false);
+  assert.equal(game.lives, 2);
+});
+
 test('the next wave starts after the banner and clears popups', () => {
   const game = startedGame();
   clearWave(game);
