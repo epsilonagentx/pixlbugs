@@ -315,6 +315,10 @@ export class Game {
    */
   updateFleet_(dt) {
     if (this.fleet.getAlive().length === 0) {
+      // The last ship is blowing up, so the game is lost even though a shot it
+      // had in flight cleared the wave. updatePlayer_ ends the game when the
+      // explosion does.
+      if (this.lives === 0) return true;
       this.clearWave_();
       return false;
     }
