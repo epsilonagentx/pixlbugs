@@ -250,6 +250,9 @@ export class Game {
       case Phase.WAVE_CLEARED:
         // Popups keep floating through the banner. setupWave_ clears them.
         this.updatePopups_(dt);
+        // An explosion plays on too. It cannot end the game here: a wave only
+        // counts as cleared while there are lives left.
+        if (this.player.isExploding()) this.updateExplosion_(dt);
         this.waveClearedTimer_ -= dt;
         if (this.waveClearedTimer_ <= 0) {
           this.wave++;
@@ -285,15 +288,7 @@ export class Game {
    * @private
    */
   updatePlayer_(dt, keyboard) {
-    if (this.player.isExploding()) {
-      if (!this.player.updateExplosion(dt)) return true;
-      if (this.lives > 0) {
-        this.player = new Player();
-        return true;
-      }
-      this.endGame_('GAME OVER');
-      return false;
-    }
+    if (this.player.isExploding()) return this.updateExplosion_(dt);
 
     const direction = Number(keyboard.isHeld(Control.RIGHT)) -
         Number(keyboard.isHeld(Control.LEFT));
@@ -307,6 +302,23 @@ export class Game {
   }
 
   /**
+   * Runs the ship's explosion. When it is over, the next ship appears, or the
+   * game ends if that was the last one.
+   * @param {number} dt Seconds since the last frame.
+   * @return {boolean} False if the game ended.
+   * @private
+   */
+  updateExplosion_(dt) {
+    if (!this.player.updateExplosion(dt)) return true;
+    if (this.lives > 0) {
+      this.player = new Player();
+      return true;
+    }
+    this.endGame_('GAME OVER');
+    return false;
+  }
+
+  /**
    * Marches the fleet and applies what it touches: the ship, the ground and
    * the bunkers.
    * @param {number} dt Seconds since the last frame.
@@ -315,6 +327,10 @@ export class Game {
    */
   updateFleet_(dt) {
     if (this.fleet.getAlive().length === 0) {
+      // The last ship is blowing up, so the game is lost even though a shot it
+      // had in flight cleared the wave. updatePlayer_ ends the game when the
+      // explosion does.
+      if (this.lives === 0) return true;
       this.clearWave_();
       return false;
     }
