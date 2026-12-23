@@ -14,7 +14,7 @@ import {ScorePopup} from '../src/game/score_popup.js';
 import {Ufo} from '../src/game/ufo.js';
 import {Keyboard} from '../src/input/keyboard.js';
 
-import {memoryScores, silentSounds} from './fakes.js';
+import {memoryScores, recordingSounds, silentSounds} from './fakes.js';
 import {clearWave, hitShip, waitOutProtection} from './scenarios.js';
 
 const keyboard = new Keyboard();
@@ -137,6 +137,43 @@ test('game over takes the saucer off the screen', () => {
 
   assert.equal(game.phase, Phase.GAME_OVER);
   assert.equal(game.ufoSpawner.ufo, null);
+});
+
+test('losing the last ship beats clearing the wave with its last shot', () => {
+  const recording = recordingSounds();
+  const game = new Game(recording.sounds, () => 0.5, memoryScores());
+  game.start();
+  waitOutProtection(game);
+  game.lives = 1;
+  hitShip(game);
+  const beats = recording.count('march');
+
+  clearWave(game);  // A shot already in flight takes the last invader.
+
+  assert.equal(game.fleet.getAlive().length, 0);
+  assert.equal(game.phase, Phase.PLAYING);
+  assert.equal(game.player.isExploding(), true);
+
+  for (let i = 0; i < 20; i++) game.update(0.1, keyboard);
+
+  assert.equal(game.phase, Phase.GAME_OVER);
+  assert.equal(game.gameOverMessage, 'GAME OVER');
+  assert.equal(game.wave, 1);
+  assert.equal(recording.count('waveCleared'), 0);
+  // No invader is left to march, so the march must fall silent too.
+  assert.equal(recording.count('march'), beats);
+});
+
+test('a wave cleared while the ship explodes counts if lives are left', () => {
+  const game = startedGame();
+  waitOutProtection(game);
+  game.lives = 2;
+  hitShip(game);
+
+  clearWave(game);
+
+  assert.equal(game.phase, Phase.WAVE_CLEARED);
+  assert.equal(game.lives, 1);
 });
 
 test('an invasion takes the saucer off the screen too', () => {
